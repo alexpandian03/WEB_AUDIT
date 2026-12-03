@@ -6,20 +6,20 @@
   "workspaces": [
     "shared",
     "client",
-    "api",
-    "worker"
+    "server/api",
+    "server/worker"
   ],
   "scripts": {
-    "dev": "concurrently -n api,client -c blue,teal \"npm run dev --workspace=api\" \"npm run dev --workspace=client\"",
-    "build": "npm run build --workspace=shared && npm run build --workspace=api && npm run build --workspace=worker && npm run build --workspace=client",
+    "dev": "concurrently -n api,client -c blue,teal \"npm run dev --workspace=server/api\" \"npm run dev --workspace=client\"",
+    "build": "npm run build --workspace=shared && npm run build --workspace=server/api && npm run build --workspace=server/worker && npm run build --workspace=client",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=api && npm run typecheck --workspace=worker && npm run typecheck --workspace=client",
+    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=server/api && npm run typecheck --workspace=server/worker && npm run typecheck --workspace=client",
     "test": "vitest run",
-    "seed": "npm run seed --workspace=worker",
-    "discover": "npm run discover --workspace=worker",
-    "audit": "npm run audit --workspace=worker"
+    "seed": "npm run seed --workspace=server/worker",
+    "discover": "npm run discover --workspace=server/worker",
+    "audit": "npm run audit --workspace=server/worker"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

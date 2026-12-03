@@ -12,7 +12,7 @@
 - **Why MongoDB Atlas:**
   - Natively stores nested per-check audit results (`audit_reports.checks`) alongside flat, filter-optimized company summaries (`companies`).
   - Supports multikey indexing on `companies.issueTypes[]` and text indexing on `companies.name` without external search engines.
-  - Managed cloud service accessible from both Vercel serverless functions (`api/`) and the company server (`worker/`).
+  - Managed cloud service accessible from both Vercel serverless functions (`server/api/`) and the company server (`server/worker/`).
 
 ---
 
@@ -199,7 +199,7 @@ erDiagram
 
 ## 5. Indexes Based on Real Queries
 
-### 5.1 Dashboard Filters & KPI Count Queries (Runtime 1 — `api/`)
+### 5.1 Dashboard Filters & KPI Count Queries (Runtime 1 — `server/api/`)
 
 | Query / Filter | Collection | Exact Index | Notes |
 | :--- | :--- | :--- | :--- |
@@ -246,8 +246,8 @@ MongoDB does not provide SQL-style row-level security, and this application has 
 
 | Database User | Runtime | MongoDB Atlas Built-in Role | Permissions |
 | :--- | :--- | :--- | :--- |
-| `vercel_readonly` | Runtime 1 (`api/` on Vercel) | `read` on `web_audit` | `find`, `count`, `aggregate` only. Cannot insert, update, delete, or drop. |
-| `worker_readwrite` | Runtime 2 (`worker/` on company server) | `readWrite` on `web_audit` | Full read/write for `seed`, `discover`, and `audit` scripts. |
+| `vercel_readonly` | Runtime 1 (`server/api/` on Vercel) | `read` on `web_audit` | `find`, `count`, `aggregate` only. Cannot insert, update, delete, or drop. |
+| `worker_readwrite` | Runtime 2 (`server/worker/` on company server) | `readWrite` on `web_audit` | Full read/write for `seed`, `discover`, and `audit` scripts. |
 
 - **Network Access:** Because Vercel serverless functions use dynamic IPs, Atlas network access may require `0.0.0.0/0`, which is acceptable only with a high-entropy password on `vercel_readonly` (flagged for approval in `ARCHITECTURE.md`).
 
@@ -264,7 +264,7 @@ MongoDB does not provide SQL-style row-level security, and this application has 
 ## 9. Migration & Seed Strategy
 
 - **Idempotent Seeding (`npm run seed`):**
-  - Reads district definitions (with `subAreas`) and 50+ categories from version-controlled JSON/TS data in `worker/`.
+  - Reads district definitions (with `subAreas`) and 50+ categories from version-controlled JSON/TS data in `server/worker/`.
   - Uses `bulkWrite` with `updateOne` (`filter: { name }`, `update: { $set: ... }`, `upsert: true`) on `districts` and `categories`.
   - Safe to run repeatedly without duplicating records or overwriting existing `_id` references.
 - **Schema Migrations:**
@@ -279,7 +279,7 @@ MongoDB does not provide SQL-style row-level security, and this application has 
   - **Pilot (M0 Free Tier):** Automated cloud snapshots are not included on M0; run a manual `mongodump` before major discovery or audit batches.
   - **Production / 38-District Scale (M10+ Paid Tier):** Enable Atlas automated daily snapshots and Point-in-Time Recovery (PITR).
 - **Recovering from a Bad Audit Run:**
-  If a bug in `worker/` writes incorrect statuses or explanations during an audit run:
+  If a bug in `server/worker/` writes incorrect statuses or explanations during an audit run:
   1. Stop the running `npm run audit` worker.
   2. Identify affected `companies` by `lastAuditedAt` time window (and optionally `districtId` / `categoryId`).
   3. Delete the corrupted `audit_reports` documents matching those `companyId`s (or `createdAt` window).

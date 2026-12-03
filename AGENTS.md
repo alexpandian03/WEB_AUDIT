@@ -7,7 +7,7 @@ Every implementation task must follow these rules strictly.
 
 ## 1. General Discipline & Pre-Flight Checks
 
-- **Inspect First:** Always read the relevant files in `shared/`, `client/`, `api/`, or `worker/` and the corresponding `.md` specification before writing or modifying code.
+- **Inspect First:** Always read the relevant files in `shared/`, `client/`, `server/api/`, or `server/worker/` and the corresponding `.md` specification before writing or modifying code.
 - **Follow Project Documents:** Treat `PRD.md`, `DESIGN.md`, `ARCHITECTURE.md`, `DATABASE.md`, and `API.md` as authoritative.
 - **Flag Conflicts:** If you discover any conflict or ambiguity between documents (or between a document and existing code), **stop and inform the user** instead of silently choosing.
 - **No Unrelated Changes:** Keep changes tightly scoped to the requested task. Avoid refactoring unrelated code or making unrequested style/architecture changes.
@@ -17,10 +17,10 @@ Every implementation task must follow these rules strictly.
 ## 2. Project & Folder Structure (Two-Runtime Boundary)
 
 - **Strict Runtime Isolation:**
-  - `client/` and `api/` run on **Vercel**. They must **never** import from `worker/`, and must **never** use Playwright, Puppeteer, Lighthouse, or Google API keys.
-  - `worker/` runs on the **company server** (or developer machine during the pilot). It **never** runs on Vercel.
+  - `client/` and `server/api/` run on **Vercel**. They must **never** import from `server/worker/`, and must **never** use Playwright, Puppeteer, Lighthouse, or Google API keys.
+  - `server/worker/` runs on the **company server** (or developer machine during the pilot). It **never** runs on Vercel.
   - `shared/` holds code shared across runtimes (constants, Mongoose models, status classification rules, plain-English templates, filter validation) and must have **zero runtime-specific dependencies** (no React, no Express, no Playwright/Lighthouse).
-- **Follow `ARCHITECTURE.md` Folder Layout:** Place new files in their designated module (`shared/`, `client/`, `api/`, `worker/`).
+- **Follow `ARCHITECTURE.md` Folder Layout:** Place new files in their designated module (`shared/`, `client/`, `server/api/`, `server/worker/`).
 
 ---
 
@@ -53,9 +53,9 @@ Every implementation task must follow these rules strictly.
 
 ## 6. Database & API Access Rules
 
-- **Read-Only API (`api/`):**
-  - Never add `POST`, `PUT`, `PATCH`, or `DELETE` routes to `api/`. Non-`GET` requests must return `405 Method Not Allowed`.
-  - Never use the `worker_readwrite` database user in `api/`; `api/` must only use `vercel_readonly`.
+- **Read-Only API (`server/api/`):**
+  - Never add `POST`, `PUT`, `PATCH`, or `DELETE` routes to `server/api/`. Non-`GET` requests must return `405 Method Not Allowed`.
+  - Never use the `worker_readwrite` database user in `server/api/`; `server/api/` must only use `vercel_readonly`.
   - Never expose `discovery_jobs` on the public/internal API.
   - Reuse the MongoDB connection across serverless invocations (`globalThis` cache) and follow the exact response `{ data, meta }` and error `{ error: { code, message } }` shapes in `API.md`.
 - **Database Changes (`DATABASE.md`):**
@@ -78,8 +78,8 @@ Every implementation task must follow these rules strictly.
 
 ## 8. Error Handling & Audit Worker Safety
 
-- **Error Handling:** Never swallow errors silently or leak stack traces/DB internals in API responses. Return standard `400`, `404`, `405`, `429`, and `503` responses in `api/`.
-- **Gentle Website Visits (`worker/`):**
+- **Error Handling:** Never swallow errors silently or leak stack traces/DB internals in API responses. Return standard `400`, `404`, `405`, `429`, and `503` responses in `server/api/`.
+- **Gentle Website Visits (`server/worker/`):**
   - Visit one page at a time per target site (except the single configured 10-parallel-request load balancer check).
   - Put explicit timeouts on every HTTP and browser request.
   - Always close every Playwright/Puppeteer browser context/page inside a `finally` block.
@@ -93,7 +93,7 @@ Every implementation task must follow these rules strictly.
 - **Required Test Coverage:**
   - Unit tests for status classification rules (`shared/rules/statusClassifier.ts`) and plain-English templates (`shared/rules/templates.ts`).
   - API integration tests for `GET`-only enforcement (`405`), query validation (`400`), pagination limits, and export row caps.
-  - Mocked unit/integration tests for every auditor in `worker/src/auditors/` (no live network or Google API calls).
+  - Mocked unit/integration tests for every auditor in `server/worker/src/auditors/` (no live network or Google API calls).
 - **Verify Before Reporting Done:** Run the relevant test suite after your final edit and report the exact results.
 
 ---

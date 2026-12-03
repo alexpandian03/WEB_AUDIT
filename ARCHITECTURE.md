@@ -12,10 +12,10 @@
 | :--- | :--- | :--- |
 | **Frontend (`client/`)** | **React + Vite + TypeScript** | Fast static build for Vercel CDN; strict typing shared with `shared/` constants and status labels. |
 | **Styling** | **Tailwind CSS** | Directly implements `DESIGN.md` tokens (colors, spacing, tabular-nums, responsive breakpoints) with zero runtime overhead. |
-| **Read-Only API (`api/`)** | **Node.js + Express (Vercel Serverless)** | Familiar MERN stack; lightweight `GET`-only REST endpoints packaged as Vercel serverless functions with minimal cold-start footprint. |
+| **Read-Only API (`server/api/`)** | **Node.js + Express (Vercel Serverless)** | Familiar MERN stack; lightweight `GET`-only REST endpoints packaged as Vercel serverless functions with minimal cold-start footprint. |
 | **Database** | **MongoDB Atlas** | Managed document store well suited for nested audit check results (`audit_reports`), array indexing (`issueTypes`), and text search (`companies.name`). |
-| **ODM / Driver** | **Mongoose (shared schemas)** | Single schema definition in `shared/` guarantees both `api/` and `worker/` agree on fields, indexes, and enums. |
-| **Worker Runtime (`worker/`)** | **Node.js + TypeScript CLI** | Runs long-lived discovery (`npm run discover`) and audit (`npm run audit`) processes on a company server without serverless timeouts. |
+| **ODM / Driver** | **Mongoose (shared schemas)** | Single schema definition in `shared/` guarantees both `server/api/` and `server/worker/` agree on fields, indexes, and enums. |
+| **Worker Runtime (`server/worker/`)** | **Node.js + TypeScript CLI** | Runs long-lived discovery (`npm run discover`) and audit (`npm run audit`) processes on a company server without serverless timeouts. |
 | **Headless Browser & Speed** | **Playwright (or Puppeteer) + `lighthouse` CLI/Node** | Self-hosted headless Chromium captures failed network assets, console errors, TTFB, total load time, footer copyright year, and Lighthouse performance scores at ₹0 API cost. |
 | **Background Job Queue** | **MongoDB-backed queue (atomic `findOneAndUpdate` on `companies`)** | **Chosen over Redis + BullMQ** to avoid extra infrastructure. Eliminates provisioning, securing, and monitoring a Redis instance while surviving worker restarts and easily handling 8 concurrent audits on one server. |
 | **CSV / Excel Export** | **`json2csv` (MVP) / `exceljs` (v1)** | Streams or formats capped query results cleanly within Vercel serverless memory and timeout limits. |
@@ -27,12 +27,12 @@
 The system is strictly split into **two independent runtimes** that never execute on each other's infrastructure:
 
 1. **Runtime 1 — Presentation & Read-Only API (Vercel)**
-   - **React SPA (`client/`):** Served from Vercel's edge CDN. Renders the 5 read-only screens (`/`, `/companies`, `/no-website`, `/reports`, `/export`) and the Audit Detail Drawer.
-   - **Read-Only Express API (`api/`):** Runs as Vercel serverless functions. Exposes only `GET` endpoints for dashboard KPIs, filtered company lists, single audit reports, filter metadata (districts/categories), and capped CSV/Excel exports.
+   - **React SPA (`client/`):** Deployed as a Vercel project (Root Directory: `client`). Served from Vercel's edge CDN. Renders the 5 read-only screens (`/`, `/companies`, `/no-website`, `/reports`, `/export`) and the Audit Detail Drawer.
+   - **Read-Only Express API (`server/api/`):** Deployed as a separate Vercel project (Root Directory: `server/api`) running as Vercel serverless functions. Exposes only `GET` endpoints for dashboard KPIs, filtered company lists, single audit reports, filter metadata (districts/categories), and capped CSV/Excel exports.
    - **Zero Secrets / Zero Write Access:** Holds no Google API keys and connects to MongoDB Atlas using a **read-only** database user.
 
 2. **Runtime 2 — Data Collection & Audit Worker (Company Server / Pilot Dev Machine)**
-   - **CLI Scripts (`worker/`):** Executed manually by the team operator (`npm run discover`, `npm run audit`). Nothing from Runtime 2 is deployed to Vercel.
+   - **CLI Scripts (`server/worker/`):** Executed manually by the team operator (`npm run seed`, `npm run discover`, `npm run audit`). Nothing from `server/worker/` runs on Vercel.
    - **Discovery Engine:** Calls Google Places API (New), paginates sub-areas, deduplicates by `placeId`, and writes companies (`no_website` or `pending_audit`) plus run logs (`discovery_jobs`) to MongoDB Atlas.
    - **Audit Worker Pool:** Runs up to **8 concurrent audits** across different domains using headless Chrome, Lighthouse, HTTP checks, and local malware blocklists, calling Google Web Risk API only to confirm locally flagged sites.
 
@@ -83,7 +83,7 @@ web_audit/
 ├── PRD.md
 ├── DESIGN.md
 ├── ARCHITECTURE.md
-├── shared/                       # Shared across api/ and worker/ (no runtime-specific deps)
+├── shared/                       # Shared across server/api/ and server/worker/ (no runtime-specific deps)
 │   ├── constants/
 │   │   ├── statuses.ts           # Status enums & display labels ("Not audited yet", etc.)
 │   │   └── issueTypes.ts         # Issue type keys ("slow_loading", "http_502", etc.)
@@ -93,7 +93,7 @@ web_audit/
 │   │   └── templates.ts          # Plain-English explanation template functions
 │   └── validation/
 │       └── filters.ts            # Shared filter & pagination schemas
-├── client/                       # Runtime 1: React + Vite SPA (Vercel Static)
+├── client/                       # Runtime 1: React + Vite SPA (Vercel Static, Root Directory: client)
 │   ├── public/
 │   │   └── robots.txt            # Disallow: / (noindex enforcement)
 │   ├── index.html                # Includes <meta name="robots" content="noindex, nofollow">
@@ -102,36 +102,37 @@ web_audit/
 │       ├── components/           # Sidebar, KpiCard, StatusBadge, FilterBar, DataTable, AuditDrawer
 │       ├── pages/                # Dashboard, Companies, NoWebsite, AuditReports, Export
 │       └── App.tsx
-├── api/                          # Runtime 1: Read-Only Express Serverless API (Vercel)
-│   ├── vercel.json               # Serverless routing & X-Robots-Tag: noindex headers
-│   └── src/
-│       ├── db/
-│       │   └── connect.ts        # Serverless MongoDB connection reuse (globalThis cache)
-│       ├── middleware/
-│       │   ├── rateLimit.ts      # General + stricter export rate limiters
-│       │   ├── validateQuery.ts  # Strict filter, page size & export cap validation
-│       │   └── readOnlyGuard.ts  # Rejects any non-GET method (405 Method Not Allowed)
-│       ├── routes/               # GET /health, /filters, /companies, /companies/:id/report, /export/csv
-│       └── index.ts              # Express app export for Vercel serverless handler
-└── worker/                       # Runtime 2: CLI & Audit Engine (Company Server Only)
-    └── src/
-        ├── cli/
-        │   ├── seed.ts           # Entrypoint: npm run seed (loads districts with sub-areas & categories)
-        │   ├── discover.ts       # Entrypoint: npm run discover -- --district ... --category ...
-        │   └── audit.ts          # Entrypoint: npm run audit -- --pending
-        ├── services/
-        │   ├── placesClient.ts   # Google Places API (New) Text Search + sub-area pagination
-        │   ├── webRiskClient.ts  # Google Web Risk Lookup API (confirmation only)
-        │   └── blocklistSync.ts  # Downloads & caches free public malware blocklists locally
-        ├── auditors/
-        │   ├── httpChecker.ts    # Reachability, SSL, 404/502, retries
-        │   ├── browserChecker.ts # Headless Chrome: assets, console errors, TTFB, load time, footer year
-        │   ├── lighthouseRunner.ts # Local Lighthouse performance score
-        │   ├── linkChecker.ts    # Home page broken links check
-        │   ├── loadBalancerEstimator.ts # Headers/DNS + 10 parallel requests test
-        │   └── malwareScanner.ts # Local blocklist + DOM heuristics -> Web Risk confirmation
-        └── queue/
-            └── auditQueue.ts     # Mongo-backed job runner (concurrency = 8)
+└── server/
+    ├── api/                      # Runtime 1: Read-Only Express Serverless API (Vercel, Root Directory: server/api)
+    │   ├── vercel.json           # Serverless routing & X-Robots-Tag: noindex headers
+    │   └── src/
+    │       ├── db/
+    │       │   └── connect.ts    # Serverless MongoDB connection reuse (globalThis cache)
+    │       ├── middleware/
+    │       │   ├── rateLimit.ts  # General + stricter export rate limiters
+    │       │   ├── validateQuery.ts # Strict filter, page size & export cap validation
+    │       │   └── readOnlyGuard.ts # Rejects any non-GET method (405 Method Not Allowed)
+    │       ├── routes/           # GET /health, /filters, /companies, /companies/:id/report, /export/csv
+    │       └── index.ts          # Express app export for Vercel serverless handler
+    └── worker/                   # Runtime 2: CLI & Audit Engine (Company Server Only — never on Vercel)
+        └── src/
+            ├── cli/
+            │   ├── seed.ts       # Entrypoint: npm run seed (loads districts with sub-areas & categories)
+            │   ├── discover.ts   # Entrypoint: npm run discover -- --district ... --category ...
+            │   └── audit.ts      # Entrypoint: npm run audit -- --pending
+            ├── services/
+            │   ├── placesClient.ts # Google Places API (New) Text Search + sub-area pagination
+            │   ├── webRiskClient.ts # Google Web Risk Lookup API (confirmation only)
+            │   └── blocklistSync.ts # Downloads & caches free public malware blocklists locally
+            ├── auditors/
+            │   ├── httpChecker.ts # Reachability, SSL, 404/502, retries
+            │   ├── browserChecker.ts # Headless Chrome: assets, console errors, TTFB, load time, footer year
+            │   ├── lighthouseRunner.ts # Local Lighthouse performance score
+            │   ├── linkChecker.ts # Home page broken links check
+            │   ├── loadBalancerEstimator.ts # Headers/DNS + 10 parallel requests test
+            │   └── malwareScanner.ts # Local blocklist + DOM heuristics -> Web Risk confirmation
+            └── queue/
+                └── auditQueue.ts # Mongo-backed job runner (concurrency = 8)
 ```
 
 ---
@@ -139,10 +140,10 @@ web_audit/
 ## 5. Database Interaction
 
 ### 5.1 Two-User Principle (MongoDB Atlas)
-- **`vercel_readonly`:** Granted built-in `read` role on the `web_audit` database only. Used exclusively by `api/` on Vercel. Even if an API bug occurred, the database rejects all writes.
-- **`worker_readwrite`:** Granted `readWrite` role on the `web_audit` database. Used exclusively by `worker/` on the company server.
+- **`vercel_readonly`:** Granted built-in `read` role on the `web_audit` database only. Used exclusively by `server/api/` on Vercel. Even if an API bug occurred, the database rejects all writes.
+- **`worker_readwrite`:** Granted `readWrite` role on the `web_audit` database. Used exclusively by `server/worker/` on the company server.
 
-### 5.2 Serverless Connection Reuse (`api/src/db/connect.ts`)
+### 5.2 Serverless Connection Reuse (`server/api/src/db/connect.ts`)
 - Vercel serverless functions may reuse warm Node.js containers across requests or spin up concurrent instances.
 - Store `{ conn, promise }` on `globalThis.__mongooseCache` so warm invocations reuse the existing connection instead of opening a new socket per request.
 - Configure conservative pool settings (`maxPoolSize: 5`, `serverSelectionTimeoutMS: 5000`, `socketTimeoutMS: 10000`) to prevent exhausting MongoDB Atlas connection limits under traffic spikes.
@@ -195,9 +196,9 @@ All endpoints are read-only (`GET`) and served under `/api/*`.
 
 | Service | Runtime | Key Location | Usage & Cost Guardrails |
 | :--- | :--- | :--- | :--- |
-| **Google Places API (New) — Text Search (Enterprise)** | Runtime 2 (`worker/`) | Company server `.env` only | Used only in `npm run discover`. Logs request count to `discovery_jobs` to track against 7,000/month free tier. |
-| **Google Web Risk API (Lookup)** | Runtime 2 (`worker/`) | Company server `.env` only | Used only in `npm run audit` when local blocklist/heuristics flag a site as `Suspected`. |
-| **Free Public Malware Blocklists** | Runtime 2 (`worker/`) | N/A (public feeds) | Synced to local disk on the company server before audit runs; zero external API cost. |
+| **Google Places API (New) — Text Search (Enterprise)** | Runtime 2 (`server/worker/`) | Company server `.env` only | Used only in `npm run discover`. Logs request count to `discovery_jobs` to track against 7,000/month free tier. |
+| **Google Web Risk API (Lookup)** | Runtime 2 (`server/worker/`) | Company server `.env` only | Used only in `npm run audit` when local blocklist/heuristics flag a site as `Suspected`. |
+| **Free Public Malware Blocklists** | Runtime 2 (`server/worker/`) | N/A (public feeds) | Synced to local disk on the company server before audit runs; zero external API cost. |
 
 ---
 
@@ -213,7 +214,7 @@ All endpoints are read-only (`GET`) and served under `/api/*`.
 - `MONGODB_URI` — Connection string using `vercel_readonly` credentials.
 - `MAX_PAGE_SIZE` — Default `50`.
 - `MAX_EXPORT_ROWS` — Default `2000`.
-- `ALLOWED_ORIGIN` — Vercel production URL (CORS).
+- `ALLOWED_ORIGIN` — Vercel frontend deployment URL (must match the frontend's address for CORS).
 - *(No Google API keys and no write credentials.)*
 
 ### 10.2 Company Server / Worker Environment Variables (Runtime 2)
@@ -254,15 +255,17 @@ All endpoints are read-only (`GET`) and served under `/api/*`.
 ## 13. Testing & Deployment Approach
 
 ### 13.1 Testing Approach
-- **Unit Tests (`shared/` & `worker/`):** Test status classification (`Healthy` / `Has issues` / `Critical`), slow-loading rule (`> 3s` vs `> 6s` severe text), plain-English template rendering, copyright year extraction, and query filter validation.
-- **API Integration Tests (`api/`):** Verify `GET`-only enforcement (`405` on `POST`/`DELETE`), max page size / export row cap enforcement, and `noindex` headers.
+- **Unit Tests (`shared/` & `server/worker/`):** Test status classification (`Healthy` / `Has issues` / `Critical`), slow-loading rule (`> 3s` vs `> 6s` severe text), plain-English template rendering, copyright year extraction, and query filter validation.
+- **API Integration Tests (`server/api/`):** Verify `GET`-only enforcement (`405` on `POST`/`DELETE`), max page size / export row cap enforcement, and `noindex` headers.
 - **Pilot Verification (MVP):** Run `npm run discover` and `npm run audit -- --pending` on **1 district × 3 categories** (~300 companies) from a developer machine against MongoDB Atlas, then verify Dashboard filtering, `"Last audited: <date>"` display, and CSV export on Vercel.
 
 ### 13.2 Deployment Approach
 - **MVP (Pilot):**
-  - Deploy `client/` and `api/` to Vercel connected to MongoDB Atlas (`vercel_readonly`).
-  - Run `worker/` CLI scripts on a developer machine or single company server (`4 CPU, 8 GB RAM`) connected to MongoDB Atlas (`worker_readwrite`).
+  - The frontend and the API are **two separate Vercel projects**:
+    - Frontend project: Root Directory **`client`** (static React SPA).
+    - API project: Root Directory **`server/api`** (serverless Express `GET` API, with `ALLOWED_ORIGIN` set to the frontend's Vercel address and `MONGODB_URI` using `vercel_readonly`).
+  - Run `server/worker/` CLI scripts on a developer machine or single company server (`4 CPU, 8 GB RAM`) connected to MongoDB Atlas (`worker_readwrite`). **Nothing from `server/worker/` runs on Vercel.**
 - **Future Scalability (Post-MVP / v1+):**
   - Add Excel `.xlsx` export endpoint on Vercel (within row cap).
-  - Scale `worker/` to 50+ categories and 38 Tamil Nadu districts on a dedicated company server.
-  - Only if multi-server distributed workers are ever needed, replace the Mongo-backed queue with Redis + BullMQ—no changes required to `client/` or `api/`.
+  - Scale `server/worker/` to 50+ categories and 38 Tamil Nadu districts on a dedicated company server.
+  - Only if multi-server distributed workers are ever needed, replace the Mongo-backed queue with Redis + BullMQ—no changes required to `client/` or `server/api/`.

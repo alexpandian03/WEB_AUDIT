@@ -1,7 +1,7 @@
 # API & External Integrations Specification: Website Audit Software
 
-**Runtime 1 (Vercel):** Read-Only Express `GET` API (`api/`)  
-**Runtime 2 (Company Server):** CLI Workers & External API Clients (`worker/`)  
+**Runtime 1 (Vercel):** Read-Only Express `GET` API (`server/api/`)  
+**Runtime 2 (Company Server):** CLI Workers & External API Clients (`server/worker/`)  
 **Sources of Truth:** `PRD.md`, `ARCHITECTURE.md`, `DATABASE.md`
 
 ---
@@ -310,12 +310,12 @@ Downloads filtered company records as CSV (or Excel `.xlsx` in v1), capped at **
 
 ## 6. External APIs & Integrations (Runtime 2 Only)
 
-All external APIs are called **only** by `worker/` on the company server. Vercel (`api/`) never calls external APIs and holds no external keys.
+All external APIs are called **only** by `server/worker/` on the company server. Vercel (`server/api/`) never calls external APIs and holds no external keys.
 
 | Service | Purpose | Auth & Key Storage | Fault Tolerance |
 | :--- | :--- | :--- | :--- |
-| **Google Places API (New) — Text Search (Enterprise)** | Discover companies (`id`, `displayName`, phone, address, `websiteUri`) | `X-Goog-Api-Key` header from `GOOGLE_PLACES_API_KEY` in `worker/.env` | Request timeout `10s`; retry transient `5xx`/network errors up to 2 times; on `403`/`429` quota error, mark `discovery_jobs` as `failed` and halt run. |
-| **Google Web Risk API (Lookup)** | Confirm malware only on sites flagged by local scan | API key from `GOOGLE_WEB_RISK_API_KEY` in `worker/.env` | Called only on `Suspected` sites; timeout `5s`; if unreachable, keep local status as `Suspected` rather than crashing the audit. |
+| **Google Places API (New) — Text Search (Enterprise)** | Discover companies (`id`, `displayName`, phone, address, `websiteUri`) | `X-Goog-Api-Key` header from `GOOGLE_PLACES_API_KEY` in `server/worker/.env` | Request timeout `10s`; retry transient `5xx`/network errors up to 2 times; on `403`/`429` quota error, mark `discovery_jobs` as `failed` and halt run. |
+| **Google Web Risk API (Lookup)** | Confirm malware only on sites flagged by local scan | API key from `GOOGLE_WEB_RISK_API_KEY` in `server/worker/.env` | Called only on `Suspected` sites; timeout `5s`; if unreachable, keep local status as `Suspected` rather than crashing the audit. |
 | **Free Public Malware Blocklists** | Local initial malware screening | Public feeds synced to local disk | Cached locally; if sync fails, fall back to the previous local blocklist copy. |
 
 ---
@@ -336,13 +336,13 @@ All external APIs are called **only** by `worker/` on the company server. Vercel
 
 ## 9. Required Environment Variables
 
-### 9.1 Vercel (`api/`)
+### 9.1 Vercel (`server/api/`)
 - `MONGODB_URI` — MongoDB Atlas URI using `vercel_readonly`
 - `MAX_PAGE_SIZE` — `50`
 - `MAX_EXPORT_ROWS` — `2000`
-- `ALLOWED_ORIGIN` — Vercel deployment URL
+- `ALLOWED_ORIGIN` — Vercel frontend deployment URL
 
-### 9.2 Company Server (`worker/`)
+### 9.2 Company Server (`server/worker/`)
 - `MONGODB_URI` — MongoDB Atlas URI using `worker_readwrite`
 - `GOOGLE_PLACES_API_KEY` — Google Places API (New) key
 - `GOOGLE_WEB_RISK_API_KEY` — Google Web Risk API key
