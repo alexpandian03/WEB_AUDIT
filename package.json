@@ -1,0 +1,35 @@
+{
+  "name": "web-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "client",
+    "api",
+    "worker"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,client -c blue,teal \"npm run dev --workspace=api\" \"npm run dev --workspace=client\"",
+    "build": "npm run build --workspace=shared && npm run build --workspace=api && npm run build --workspace=worker && npm run build --workspace=client",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=api && npm run typecheck --workspace=worker && npm run typecheck --workspace=client",
+    "test": "vitest run",
+    "seed": "npm run seed --workspace=worker",
+    "discover": "npm run discover --workspace=worker",
+    "audit": "npm run audit --workspace=worker"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.16.0",
+    "vitest": "^2.1.6"
+  }
+}

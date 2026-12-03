@@ -1,0 +1,17 @@
+{
+  "name": "@web-audit/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "tsx src/cli/seed.ts",
+    "discover": "tsx src/cli/discover.ts",
+    "audit": "tsx src/cli/audit.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "tsx": "^4.19.2"
+  }
+}
