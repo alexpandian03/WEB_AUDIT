@@ -63,6 +63,14 @@ export function formatBrokenLinksExplanation(brokenCount: number): string {
   return "All checked links on the home page work properly.";
 }
 
+export function formatLinkSslExplanation(linkSslCount: number): string {
+  if (linkSslCount > 0) {
+    const noun = linkSslCount === 1 ? "link" : "links";
+    return `${linkSslCount} ${noun} on this page point to sites with a security certificate problem.`;
+  }
+  return "All checked HTTPS links have valid security certificates.";
+}
+
 export function formatLoadBalancerExplanation(isLikelyNeeded: boolean): string {
   if (isLikelyNeeded) {
     return "The server slows down under traffic and likely needs a load balancer.";

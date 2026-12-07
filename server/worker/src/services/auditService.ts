@@ -54,6 +54,8 @@ export async function auditSingleCompany(
   let checkedLinksCount = 0;
   let brokenLinksCount = 0;
   let brokenUrlsSample: string[] = [];
+  let linkSslCount = 0;
+  let linkSslUrlsSample: string[] = [];
   let isLikelyNeeded = false;
   let cdnOrLbDetected: string | null = null;
   let parallelTestErrorRate: number | null = null;
@@ -105,6 +107,8 @@ export async function auditSingleCompany(
     checkedLinksCount = linkRes.checkedCount;
     brokenLinksCount = linkRes.brokenCount;
     brokenUrlsSample = linkRes.brokenUrlsSample;
+    linkSslCount = linkRes.linkSslCount;
+    linkSslUrlsSample = linkRes.linkSslUrlsSample;
     isLikelyNeeded = lbRes.isLikelyNeeded;
     cdnOrLbDetected = lbRes.cdnOrLbDetected;
     parallelTestErrorRate = lbRes.parallelTestErrorRate;
@@ -123,7 +127,7 @@ export async function auditSingleCompany(
     },
     incompleteLoading: { failedAssetsCount, consoleErrorsCount },
     slowLoading: { totalLoadTimeMs },
-    brokenLinks: { brokenCount: brokenLinksCount },
+    brokenLinks: { brokenCount: brokenLinksCount, linkSslCount },
     copyright: { detectedYear },
     loadBalancer: { isLikelyNeeded },
     malware: { localFlagged, webRiskConfirmed },
@@ -177,10 +181,13 @@ export async function auditSingleCompany(
             explanation: classified.explanations.slowLoading,
           },
           brokenLinks: {
-            status: !reach.ok ? "not_found" : brokenLinksCount > 0 ? "fail" : "pass",
+            status: !reach.ok ? "not_found" : brokenLinksCount > 0 || linkSslCount > 0 ? "fail" : "pass",
             checkedCount: checkedLinksCount,
             brokenCount: brokenLinksCount,
             brokenUrlsSample,
+            linkSslCount,
+            linkSslUrlsSample,
+            linkSslExplanation: classified.explanations.linkSsl,
             explanation: classified.explanations.brokenLinks,
           },
           copyright: {

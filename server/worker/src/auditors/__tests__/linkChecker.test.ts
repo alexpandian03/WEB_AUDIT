@@ -76,6 +76,33 @@ describe("linkChecker (local fixture HTTP server)", () => {
     );
     expect(res.checkedCount).toBe(4);
     expect(res.brokenCount).toBe(2);
+    expect(res.linkSslCount).toBe(0);
     expect(res.brokenUrlsSample).toEqual([`${baseUrl}/broken-404`, `${baseUrl}/broken-502`]);
+  });
+
+  it("records https links with invalid/expired/self-signed certificates as linkSslCount", async () => {
+    const res = await checkHomePageLinks(
+      ["https://bad-cert.example/page", `${baseUrl}/ok`],
+      {
+        delayMs: 0,
+        fetchFn: async (input) => {
+          const url = String(input);
+          if (url.includes("bad-cert.example")) {
+            const err = new Error("fetch failed");
+            (err as { cause?: unknown }).cause = Object.assign(
+              new Error("self-signed certificate"),
+              { code: "DEPTH_ZERO_SELF_SIGNED_CERT" }
+            );
+            throw err;
+          }
+          return new Response("OK", { status: 200 });
+        },
+      }
+    );
+
+    expect(res.checkedCount).toBe(2);
+    expect(res.brokenCount).toBe(0);
+    expect(res.linkSslCount).toBe(1);
+    expect(res.linkSslUrlsSample).toEqual(["https://bad-cert.example/page"]);
   });
 });

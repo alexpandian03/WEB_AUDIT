@@ -49,6 +49,9 @@ const auditReportSchema = new Schema(
             checkedCount: { type: Number, required: true, default: 0 },
             brokenCount: { type: Number, required: true, default: 0 },
             brokenUrlsSample: { type: [String], required: true, default: [] },
+            linkSslCount: { type: Number, required: true, default: 0 },
+            linkSslUrlsSample: { type: [String], required: true, default: [] },
+            linkSslExplanation: { type: String, default: null },
             explanation: { type: String, required: true },
           },
           copyright: {

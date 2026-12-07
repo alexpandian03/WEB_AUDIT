@@ -3,6 +3,7 @@ import {
   formatBrokenLinksExplanation,
   formatCopyrightExplanation,
   formatIncompleteLoadingExplanation,
+  formatLinkSslExplanation,
   formatLoadBalancerExplanation,
   formatMalwareExplanation,
   formatReachabilityExplanation,
@@ -26,6 +27,7 @@ export interface AuditChecksInput {
   };
   brokenLinks: {
     brokenCount: number;
+    linkSslCount?: number;
   };
   copyright: {
     detectedYear: number | null;
@@ -48,6 +50,7 @@ export interface AuditClassificationResult {
     incompleteLoading: string;
     slowLoading: string;
     brokenLinks: string;
+    linkSsl: string;
     copyright: string;
     loadBalancer: string;
     malware: string;
@@ -119,10 +122,15 @@ export function classifyAuditResults(input: AuditChecksInput): AuditClassificati
     setIssue(`Loads in ${seconds} sec`, false);
   }
 
-  // 5. Broken links (has_issues)
+  // 5. Broken links & link SSL issues (has_issues)
   if (input.brokenLinks.brokenCount > 0) {
     issueTypes.push("broken_links");
     setIssue(`${input.brokenLinks.brokenCount} broken link(s)`, false);
+  }
+  const linkSslCount = input.brokenLinks.linkSslCount ?? 0;
+  if (linkSslCount > 0) {
+    issueTypes.push("link_ssl");
+    setIssue(`${linkSslCount} link SSL ${linkSslCount === 1 ? "issue" : "issues"}`, false);
   }
 
   // 6. Load balancer estimate (has_issues)
@@ -157,6 +165,7 @@ export function classifyAuditResults(input: AuditChecksInput): AuditClassificati
       incompleteLoading: formatIncompleteLoadingExplanation(input.incompleteLoading),
       slowLoading: formatSlowLoadingExplanation(input.slowLoading.totalLoadTimeMs),
       brokenLinks: formatBrokenLinksExplanation(input.brokenLinks.brokenCount),
+      linkSsl: formatLinkSslExplanation(linkSslCount),
       copyright: formatCopyrightExplanation(input.copyright.detectedYear, input.currentYear),
       loadBalancer: formatLoadBalancerExplanation(input.loadBalancer.isLikelyNeeded),
       malware: formatMalwareExplanation(input.malware),

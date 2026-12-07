@@ -3,6 +3,7 @@ import {
   formatBrokenLinksExplanation,
   formatCopyrightExplanation,
   formatIncompleteLoadingExplanation,
+  formatLinkSslExplanation,
   formatLoadBalancerExplanation,
   formatMalwareExplanation,
   formatReachabilityExplanation,
@@ -61,6 +62,10 @@ describe("plain-English templates", () => {
     expect(formatCopyrightExplanation(2026, 2026)).toContain("up to date");
     expect(formatBrokenLinksExplanation(2)).toContain("2 broken links");
     expect(formatBrokenLinksExplanation(0)).toContain("work properly");
+    expect(formatLinkSslExplanation(2)).toBe(
+      "2 links on this page point to sites with a security certificate problem."
+    );
+    expect(formatLinkSslExplanation(0)).toContain("valid security certificates");
     expect(
       formatIncompleteLoadingExplanation({ failedAssetsCount: 1, consoleErrorsCount: 0 })
     ).toContain("does not load fully");

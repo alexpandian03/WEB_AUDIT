@@ -7,6 +7,7 @@ export const ISSUE_TYPES = [
   "incomplete_loading",
   "slow_loading",
   "broken_links",
+  "link_ssl",
   "needs_load_balancer",
   "outdated_copyright",
 ] as const;
@@ -22,6 +23,7 @@ export const ISSUE_TYPE_LABELS: Record<IssueType, string> = {
   incomplete_loading: "Incomplete Loading",
   slow_loading: "Slow Loading",
   broken_links: "Broken Links",
+  link_ssl: "Link SSL issues",
   needs_load_balancer: "Likely Needs Load Balancer",
   outdated_copyright: "Outdated Copyright Year",
 };

@@ -72,4 +72,14 @@ describe("classifyAuditResults", () => {
     ]);
     expect(res.explanations.loadBalancer).toContain("likely needs");
   });
+
+  it("marks link SSL issues as has_issues with link_ssl issueType", () => {
+    const input = makeHealthyInput();
+    input.brokenLinks = { brokenCount: 0, linkSslCount: 2 };
+    const res = classifyAuditResults(input);
+    expect(res.overallStatus).toBe("has_issues");
+    expect(res.issueTypes).toEqual(["link_ssl"]);
+    expect(res.mainIssue).toBe("2 link SSL issues");
+    expect(res.explanations.linkSsl).toContain("security certificate problem");
+  });
 });
