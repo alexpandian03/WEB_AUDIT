@@ -5,10 +5,16 @@
   "type": "module",
   "scripts": {
     "seed": "tsx src/cli/seed.ts",
+    "db:check": "tsx src/cli/dbCheck.ts",
     "discover": "tsx src/cli/discover.ts",
     "audit": "tsx src/cli/audit.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@web-audit/shared": "*",
+    "dotenv": "^16.4.7",
+    "mongoose": "^8.19.4"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",

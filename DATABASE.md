@@ -113,7 +113,11 @@ Server-side CLI/log record for `npm run discover` runs and Google Places API quo
 ## 3. Primary Keys, Relationships & ER Diagram
 
 - **Primary Keys:** Every collection uses MongoDB's default `ObjectId` (`_id`).
-- **External Deduplication Key:** `companies.placeId` is unique to prevent duplicate businesses across sub-area searches.
+- **External Deduplication Key:** `companies.placeId` is unique to prevent duplicate businesses across sub-area searches. A company belongs to the first category that discovers it.
+- **Re-Discovery `websiteUrl` Change Rule:**
+  - Re-running discovery must **never** reset `status` or audit fields of an already-audited company when `websiteUrl` is unchanged.
+  - If `websiteUrl` is **added** (`null` → URL) or **changed** to a different URL: update `websiteUrl`, set `hasWebsite: true`, set `status: "pending_audit"`, and clear `mainIssue`, `issueTypes`, `claimedAt`, and `auditAttempts` so it is audited again.
+  - If `websiteUrl` is **removed** (URL → `null`): set `websiteUrl: null`, `hasWebsite: false`, `status: "no_website"`, and clear `mainIssue`, `issueTypes`, `claimedAt`, and `auditAttempts`.
 - **References:**
   - `districts (1) ──< (N) companies` via `companies.districtId`
   - `categories (1) ──< (N) companies` via `companies.categoryId`
