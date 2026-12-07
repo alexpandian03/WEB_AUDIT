@@ -18,6 +18,7 @@
     "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=server/api && npm run typecheck --workspace=server/worker && npm run typecheck --workspace=client",
     "test": "vitest run --no-file-parallelism",
     "seed": "npm run seed --workspace=server/worker",
+    "keys:check": "npm run keys:check --workspace=server/worker",
     "demo:seed": "npm run demo:seed --workspace=server/worker",
     "demo:clear": "npm run demo:clear --workspace=server/worker",
     "blocklist:sync": "npm run blocklist:sync --workspace=server/worker",
