@@ -1,6 +1,13 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { DirectoryPage } from "./pages/DirectoryPage";
+import { ExportPage } from "./pages/ExportPage";
+
+const REPORT_STATUS_OPTIONS = [
+  { key: "healthy", label: "Healthy" },
+  { key: "has_issues", label: "Has issues" },
+  { key: "critical", label: "Critical" },
+];
 
 export function App() {
   return (
@@ -10,38 +17,50 @@ export function App() {
           <Route
             path="/"
             element={
-              <PlaceholderPage
+              <DirectoryPage
                 title="Dashboard"
                 subtitle="Find the companies whose websites need help, and help them."
+                showKpis
+                showExportButton
               />
             }
           />
           <Route
             path="/companies"
             element={
-              <PlaceholderPage
+              <DirectoryPage
                 title="Companies"
                 subtitle="Full searchable directory of discovered companies."
+                showContactColumns
               />
             }
           />
           <Route
             path="/no-website"
             element={
-              <PlaceholderPage
+              <DirectoryPage
                 title="No Website"
                 subtitle="Companies with no website listed on Google Places."
+                fixedStatus="no_website"
+                hideStatusFilter
+                hideIssueFilter
+                showContactColumns
+                showExportButton
+                emptyMessage="All discovered companies in this selection have a website."
               />
             }
           />
           <Route
             path="/reports"
-            element={<PlaceholderPage title="Audit Reports" />}
+            element={
+              <DirectoryPage
+                title="Audit Reports"
+                subtitle="Click any audited company row to inspect all 7 plain-English checks."
+                statusOptionsOverride={REPORT_STATUS_OPTIONS}
+              />
+            }
           />
-          <Route
-            path="/export"
-            element={<PlaceholderPage title="Export" />}
-          />
+          <Route path="/export" element={<ExportPage />} />
         </Routes>
       </Layout>
     </BrowserRouter>
