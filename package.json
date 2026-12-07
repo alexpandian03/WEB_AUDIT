@@ -16,8 +16,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspace=shared && npm run typecheck --workspace=server/api && npm run typecheck --workspace=server/worker && npm run typecheck --workspace=client",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "seed": "npm run seed --workspace=server/worker",
+    "blocklist:sync": "npm run blocklist:sync --workspace=server/worker",
     "discover": "npm run discover --workspace=server/worker",
     "audit": "npm run audit --workspace=server/worker"
   },

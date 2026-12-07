@@ -6,6 +6,7 @@
   "scripts": {
     "seed": "tsx src/cli/seed.ts",
     "db:check": "tsx src/cli/dbCheck.ts",
+    "blocklist:sync": "tsx src/cli/blocklistSync.ts",
     "discover": "tsx src/cli/discover.ts",
     "audit": "tsx src/cli/audit.ts",
     "build": "tsc",

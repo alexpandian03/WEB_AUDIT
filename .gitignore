@@ -6,5 +6,5 @@ coverage/
 .env.*
 !.env.example
 .vercel/
-server/worker/data/blocklists/
+server/worker/data/
 *.tsbuildinfo
