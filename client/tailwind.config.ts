@@ -30,6 +30,8 @@ const config: Config = {
           "healthy-text": "#15803D",
           "pending-bg": "#F1F5F9",
           "pending-text": "#475569",
+          "checking-bg": "#E0F2FE",
+          "checking-text": "#0369A1",
         },
       },
       fontFamily: {

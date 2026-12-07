@@ -27,6 +27,13 @@ describe("StatusBadge", () => {
 
     rerender(<StatusBadge status="critical" />);
     expect(screen.getByText("Critical")).toBeInTheDocument();
+
+    rerender(<StatusBadge status="checking" />);
+    expect(screen.getByText("Checking...")).toBeInTheDocument();
+    expect(screen.getByTestId("checking-spinner")).toBeInTheDocument();
+
+    rerender(<StatusBadge status="audit_failed" />);
+    expect(screen.getByText("Couldn't check")).toBeInTheDocument();
   });
 });
 

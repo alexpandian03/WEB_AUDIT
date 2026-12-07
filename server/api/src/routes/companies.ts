@@ -3,7 +3,7 @@ import { AuditReportModel, CompanyModel } from "@web-audit/shared/models";
 import { Router } from "express";
 import { connectToDatabase } from "../db/connect.js";
 import { validateCompanyQueryMiddleware } from "../middleware/validateQuery.js";
-import { buildMongoCompanyFilter, getLookupMaps } from "../utils/companyFilter.js";
+import { buildMongoCompanyFilter, getEffectiveStatus, getLookupMaps } from "../utils/companyFilter.js";
 
 export const companiesRouter = Router();
 
@@ -68,25 +68,28 @@ companiesRouter.get("/companies", validateCompanyQueryMiddleware, async (_req, r
       getLookupMaps(),
     ]);
 
-    const data = companies.map((c) => ({
-      id: String(c._id),
-      name: c.name,
-      phone: c.phone ?? null,
-      address: c.address ?? null,
-      websiteUrl: c.websiteUrl ?? null,
-      hasWebsite: c.hasWebsite,
-      districtName: districtMap.get(String(c.districtId)) ?? "Unknown",
-      categoryName: categoryMap.get(String(c.categoryId)) ?? "Unknown",
-      status: c.status,
-      statusLabel: STATUS_LABELS[c.status as CompanyStatus] ?? c.status,
-      mainIssue: c.mainIssue ?? null,
-      developerName: c.developerName ?? null,
-      developerUrl: c.developerUrl ?? null,
-      platform: c.platform ?? null,
-      isGenericPlatform: Boolean(c.isGenericPlatform),
-      issueTypes: c.issueTypes ?? [],
-      lastAuditedAt: c.lastAuditedAt ? new Date(c.lastAuditedAt).toISOString() : null,
-    }));
+    const data = companies.map((c) => {
+      const effectiveStatus = getEffectiveStatus(c);
+      return {
+        id: String(c._id),
+        name: c.name,
+        phone: c.phone ?? null,
+        address: c.address ?? null,
+        websiteUrl: c.websiteUrl ?? null,
+        hasWebsite: c.hasWebsite,
+        districtName: districtMap.get(String(c.districtId)) ?? "Unknown",
+        categoryName: categoryMap.get(String(c.categoryId)) ?? "Unknown",
+        status: effectiveStatus,
+        statusLabel: STATUS_LABELS[effectiveStatus] ?? effectiveStatus,
+        mainIssue: c.mainIssue ?? null,
+        developerName: c.developerName ?? null,
+        developerUrl: c.developerUrl ?? null,
+        platform: c.platform ?? null,
+        isGenericPlatform: Boolean(c.isGenericPlatform),
+        issueTypes: c.issueTypes ?? [],
+        lastAuditedAt: c.lastAuditedAt ? new Date(c.lastAuditedAt).toISOString() : null,
+      };
+    });
 
     const totalPages = Math.max(1, Math.ceil(total / query.limit));
 

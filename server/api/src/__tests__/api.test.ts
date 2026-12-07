@@ -354,4 +354,69 @@ describe("Read-only API integration tests (supertest + mongodb-memory-server)", 
     expect(csvRes.text).toContain('"Acme (Trichy) Studio",""');
     expect(csvRes.text).toContain('"Beta Agency","WordPress"');
   });
+
+  it("derives 'Checking...' state from recent claim without exposing claimedAt and never counts it as Couldn't check", async () => {
+    const district = await DistrictModel.create({
+      name: "Tiruchirappalli",
+      state: "Tamil Nadu",
+      subAreas: [],
+      isActive: true,
+    });
+    const category = await CategoryModel.create({
+      name: "Dental clinics",
+      group: "Health",
+      isActive: true,
+    });
+
+    await CompanyModel.create([
+      {
+        placeId: "chk1",
+        name: "Active Checking Co",
+        websiteUrl: "https://checking.example",
+        hasWebsite: true,
+        districtId: district._id,
+        categoryId: category._id,
+        status: "pending_audit",
+        claimedAt: new Date(),
+        auditAttempts: 1,
+      },
+      {
+        placeId: "fail1",
+        name: "Failed Max Attempts Co",
+        websiteUrl: "https://failed.example",
+        hasWebsite: true,
+        districtId: district._id,
+        categoryId: category._id,
+        status: "audit_failed",
+        claimedAt: null,
+        auditAttempts: 3,
+      },
+    ]);
+
+    const checkingRes = await request(app).get("/api/companies?status=checking");
+    expect(checkingRes.status).toBe(200);
+    expect(checkingRes.body.data).toHaveLength(1);
+    expect(checkingRes.body.data[0].status).toBe("checking");
+    expect(checkingRes.body.data[0].statusLabel).toBe("Checking...");
+    expect(checkingRes.body.data[0].claimedAt).toBeUndefined();
+    expect(checkingRes.body.data[0].auditAttempts).toBeUndefined();
+
+    const failedRes = await request(app).get("/api/companies?status=audit_failed");
+    expect(failedRes.status).toBe(200);
+    expect(failedRes.body.data).toHaveLength(1);
+    expect(failedRes.body.data[0].name).toBe("Failed Max Attempts Co");
+    expect(failedRes.body.data[0].statusLabel).toBe("Couldn't check");
+
+    const summaryRes = await request(app).get("/api/companies/summary");
+    expect(summaryRes.body.data).toEqual({
+      companiesFound: 2,
+      noWebsite: 0,
+      hasIssues: 0,
+      critical: 0,
+    });
+
+    const csvRes = await request(app).get("/api/export/csv?status=checking");
+    expect(csvRes.text).toContain('"Checking..."');
+    expect(csvRes.text).not.toContain("Couldn't check");
+  });
 });

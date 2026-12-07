@@ -1,5 +1,5 @@
 import { ISSUE_TYPES, type IssueType } from "../constants/issueTypes.js";
-import { COMPANY_STATUSES, type CompanyStatus } from "../constants/statuses.js";
+import { DISPLAY_STATUSES, type DisplayStatus } from "../constants/statuses.js";
 
 export const MAX_PAGE_SIZE = 50;
 export const DEFAULT_PAGE_SIZE = 25;
@@ -15,7 +15,7 @@ export type SortOrder = (typeof ALLOWED_SORT_ORDERS)[number];
 export interface ValidatedCompanyQuery {
   districtId?: string;
   categoryId?: string;
-  status?: CompanyStatus;
+  status?: DisplayStatus;
   issueType?: IssueType;
   developer?: string;
   hideGenericPlatforms?: boolean;
@@ -72,10 +72,10 @@ export function validateCompanyQuery(
 
   const status = asString(raw.status);
   if (status !== undefined) {
-    if (!(COMPANY_STATUSES as readonly string[]).includes(status)) {
+    if (!(DISPLAY_STATUSES as readonly string[]).includes(status)) {
       return { ok: false, code: "INVALID_QUERY", message: "Invalid status value." };
     }
-    result.status = status as CompanyStatus;
+    result.status = status as DisplayStatus;
   }
 
   const issueType = asString(raw.issueType);

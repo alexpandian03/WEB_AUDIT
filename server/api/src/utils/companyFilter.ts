@@ -1,4 +1,9 @@
-import type { ValidatedCompanyQuery } from "@web-audit/shared";
+import {
+  STALE_CLAIM_WINDOW_MS,
+  type CompanyStatus,
+  type DisplayStatus,
+  type ValidatedCompanyQuery,
+} from "@web-audit/shared";
 import { CategoryModel, DistrictModel } from "@web-audit/shared/models";
 import mongoose from "mongoose";
 
@@ -6,7 +11,26 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function buildMongoCompanyFilter(query: ValidatedCompanyQuery): Record<string, unknown> {
+/**
+ * Derives the public/UI status without exposing internal claim timestamps.
+ */
+export function getEffectiveStatus(
+  company: { status: string; claimedAt?: Date | null },
+  now: Date = new Date()
+): DisplayStatus {
+  if (company.status === "pending_audit" && company.claimedAt) {
+    const staleCutoff = now.getTime() - STALE_CLAIM_WINDOW_MS;
+    if (new Date(company.claimedAt).getTime() >= staleCutoff) {
+      return "checking";
+    }
+  }
+  return company.status as CompanyStatus;
+}
+
+export function buildMongoCompanyFilter(
+  query: ValidatedCompanyQuery,
+  now: Date = new Date()
+): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
 
   if (query.districtId) {
@@ -16,7 +40,16 @@ export function buildMongoCompanyFilter(query: ValidatedCompanyQuery): Record<st
     filter.categoryId = new mongoose.Types.ObjectId(query.categoryId);
   }
   if (query.status) {
-    filter.status = query.status;
+    const staleCutoff = new Date(now.getTime() - STALE_CLAIM_WINDOW_MS);
+    if (query.status === "checking") {
+      filter.status = "pending_audit";
+      filter.claimedAt = { $gte: staleCutoff };
+    } else if (query.status === "pending_audit") {
+      filter.status = "pending_audit";
+      filter.$or = [{ claimedAt: null }, { claimedAt: { $lt: staleCutoff } }];
+    } else {
+      filter.status = query.status;
+    }
   }
   if (query.issueType) {
     filter.issueTypes = query.issueType;

@@ -1,4 +1,4 @@
-import type { CompanyStatus, IssueType } from "@web-audit/shared";
+import type { DisplayStatus, IssueType } from "@web-audit/shared";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 
@@ -22,7 +22,7 @@ export interface FilterOption<T extends string = string> {
 export interface FiltersData {
   districts: FilterDistrict[];
   categories: FilterCategory[];
-  statuses: FilterOption<CompanyStatus>[];
+  statuses: FilterOption<DisplayStatus>[];
   issueTypes: FilterOption<IssueType>[];
   developers?: string[];
 }
@@ -43,7 +43,7 @@ export interface CompanyItem {
   hasWebsite: boolean;
   districtName: string;
   categoryName: string;
-  status: CompanyStatus;
+  status: DisplayStatus;
   statusLabel: string;
   mainIssue: string | null;
   developerName?: string | null;
@@ -70,7 +70,7 @@ export interface CompanyReportData {
     websiteUrl: string | null;
     districtName: string;
     categoryName: string;
-    status: CompanyStatus;
+    status: DisplayStatus;
     statusLabel: string;
     developerName?: string | null;
     developerUrl?: string | null;
