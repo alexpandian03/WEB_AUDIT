@@ -26,8 +26,15 @@ interface DemoTemplate {
     | "severe_slow"
     | "incomplete_loading"
     | "broken_links"
+    | "link_ssl"
     | "needs_load_balancer"
     | "outdated_copyright";
+  checkingNow?: boolean;
+  auditFailed?: boolean;
+  developerName?: string;
+  developerUrl?: string | null;
+  platform?: string | null;
+  isGenericPlatform?: boolean;
 }
 
 function buildDemoTemplates(): DemoTemplate[] {
@@ -42,17 +49,18 @@ function buildDemoTemplates(): DemoTemplate[] {
     "severe_slow",
     "incomplete_loading",
     "broken_links",
+    "link_ssl",
     "needs_load_balancer",
     "outdated_copyright",
   ];
 
   const list: DemoTemplate[] = [];
-  // 40 demo companies: 8 no_website, 6 pending_audit, 26 audited across all presets
+  // 40 demo companies: 6 no_website, 4 pending_audit, 2 checking, 2 audit_failed, 26 audited
   for (let i = 1; i <= 40; i++) {
     const categoryIndex = (i - 1) % 3;
-    if (i <= 8) {
+    if (i <= 6) {
       list.push({ idx: i, name: `Demo Local Business ${i}`, categoryIndex, hasWebsite: false });
-    } else if (i <= 14) {
+    } else if (i <= 10) {
       list.push({
         idx: i,
         name: `Demo Pending Site ${i}`,
@@ -60,14 +68,40 @@ function buildDemoTemplates(): DemoTemplate[] {
         hasWebsite: true,
         pendingAudit: true,
       });
+    } else if (i <= 12) {
+      list.push({
+        idx: i,
+        name: `Demo Checking Site ${i}`,
+        categoryIndex,
+        hasWebsite: true,
+        pendingAudit: true,
+        checkingNow: true,
+      });
+    } else if (i <= 14) {
+      list.push({
+        idx: i,
+        name: `Demo Failed Site ${i}`,
+        categoryIndex,
+        hasWebsite: true,
+        auditFailed: true,
+      });
     } else {
       const preset = presets[(i - 15) % presets.length]!;
+      const developerName =
+        i % 3 === 0 ? "Acme Web Studio" : i % 5 === 0 ? "Trichy Digital Agency" : undefined;
+      const developerUrl = i % 3 === 0 ? "https://acme-web.example" : null;
+      const platform =
+        i % 4 === 0 ? "WordPress" : i % 7 === 0 ? "Shopify" : i % 11 === 0 ? "Wix" : null;
       list.push({
         idx: i,
         name: `Demo ${preset.replace(/_/g, " ")} Co ${i}`,
         categoryIndex,
         hasWebsite: true,
         issuePreset: preset,
+        developerName,
+        developerUrl,
+        platform,
+        isGenericPlatform: Boolean(platform),
       });
     }
   }
@@ -95,8 +129,12 @@ export async function seedDemoData(): Promise<{
     const category = categories[item.categoryIndex % categories.length]!;
     const websiteUrl = item.hasWebsite ? `https://demo-${item.idx}.example` : null;
 
-    if (!item.hasWebsite || item.pendingAudit) {
-      const status: CompanyStatus = item.hasWebsite ? "pending_audit" : "no_website";
+    if (!item.hasWebsite || item.pendingAudit || item.auditFailed) {
+      const status: CompanyStatus = !item.hasWebsite
+        ? "no_website"
+        : item.auditFailed
+          ? "audit_failed"
+          : "pending_audit";
       await CompanyModel.findOneAndUpdate(
         { placeId },
         {
@@ -110,11 +148,15 @@ export async function seedDemoData(): Promise<{
             districtId: district._id,
             categoryId: category._id,
             status,
-            mainIssue: item.hasWebsite ? null : "No website",
+            mainIssue: !item.hasWebsite ? "No website" : null,
+            developerName: null,
+            developerUrl: null,
+            platform: null,
+            isGenericPlatform: false,
             issueTypes: [],
             lastAuditedAt: null,
-            claimedAt: null,
-            auditAttempts: 0,
+            claimedAt: item.checkingNow ? new Date() : null,
+            auditAttempts: item.auditFailed ? 3 : item.checkingNow ? 1 : 0,
           },
         },
         { upsert: true }
@@ -138,7 +180,10 @@ export async function seedDemoData(): Promise<{
       slowLoading: {
         totalLoadTimeMs: p === "severe_slow" ? 9100 : p === "slow_loading" ? 4500 : 1800,
       },
-      brokenLinks: { brokenCount: p === "broken_links" ? 2 : 0 },
+      brokenLinks: {
+        brokenCount: p === "broken_links" ? 2 : 0,
+        linkSslCount: p === "link_ssl" ? 2 : 0,
+      },
       copyright: { detectedYear: p === "outdated_copyright" ? 2019 : 2026 },
       loadBalancer: { isLikelyNeeded: p === "needs_load_balancer" },
       malware: {
@@ -162,6 +207,10 @@ export async function seedDemoData(): Promise<{
           categoryId: category._id,
           status: classified.overallStatus,
           mainIssue: classified.mainIssue,
+          developerName: item.developerName ?? null,
+          developerUrl: item.developerUrl ?? null,
+          platform: item.platform ?? null,
+          isGenericPlatform: Boolean(item.isGenericPlatform),
           issueTypes: classified.issueTypes as IssueType[],
           lastAuditedAt: auditedAt,
           claimedAt: null,
@@ -180,6 +229,10 @@ export async function seedDemoData(): Promise<{
           auditedUrl: websiteUrl!,
           overallStatus: classified.overallStatus,
           mainIssue: classified.mainIssue,
+          developerName: item.developerName ?? null,
+          developerUrl: item.developerUrl ?? null,
+          platform: item.platform ?? null,
+          isGenericPlatform: Boolean(item.isGenericPlatform),
           durationMs: 11500,
           checks: {
             reachability: {
@@ -208,10 +261,14 @@ export async function seedDemoData(): Promise<{
               explanation: classified.explanations.slowLoading,
             },
             brokenLinks: {
-              status: p === "broken_links" ? "fail" : "pass",
+              status: p === "broken_links" || p === "link_ssl" ? "fail" : "pass",
               checkedCount: 5,
               brokenCount: p === "broken_links" ? 2 : 0,
               brokenUrlsSample: p === "broken_links" ? [`${websiteUrl}/old-page`] : [],
+              linkSslCount: p === "link_ssl" ? 2 : 0,
+              linkSslUrlsSample:
+                p === "link_ssl" ? [`https://expired-partner-${item.idx}.example`] : [],
+              linkSslExplanation: classified.explanations.linkSsl,
               explanation: classified.explanations.brokenLinks,
             },
             copyright: {

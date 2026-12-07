@@ -57,6 +57,8 @@ A restrained, high-clarity **operational directory** aesthetic inspired by class
 | `--status-healthy-text` | `#15803D` | `Healthy` badge & check pass state |
 | `--status-pending-bg` | `#F1F5F9` | `Not audited yet` badge background |
 | `--status-pending-text` | `#475569` | `Not audited yet` badge text |
+| `--status-checking-bg` | `#E0F2FE` | `Checking...` badge background (paired with animated spinner) |
+| `--status-checking-text` | `#0369A1` | `Checking...` badge text & spinner |
 
 ### 2.2 Typography
 - **Font Family:** `Inter`, system-ui, `-apple-system`, `Segoe UI`, `Roboto`, sans-serif.
@@ -106,6 +108,8 @@ Use a **4px base unit** with standard spacing steps:
   - `No website` (Blue)
   - `Healthy` (Green)
   - `Not audited yet` (Neutral Slate — maps to `pending_audit`)
+  - `Checking...` (Sky Blue `#E0F2FE` / `#0369A1` with animated spinner — derived when `pending_audit` is actively claimed)
+  - `Couldn't check` (Red — maps to `audit_failed` after max attempts)
 
 ### 4.2 KPI Summary Card
 - **Structure:** White card (`#FFFFFF`), `1px` border (`#E2E8F0`), `8px` radius, `16px 20px` padding.
@@ -155,8 +159,10 @@ Use a **4px base unit** with standard spacing steps:
 - **Layout:** Horizontal flex/grid bar above the data table containing:
   - `District` select (`All Districts` + districts)
   - `Category` select (`All Categories` + categories)
-  - `Status` select (`All`, `No website`, `Not audited yet`, `Healthy`, `Has issues`, `Critical`)
-  - `Issue` select (`All Issues` + issue types)
+  - `Status` select (`All`, `No website`, `Not audited yet`, `Checking...`, `Healthy`, `Has issues`, `Critical`, `Couldn't check`)
+  - `Issue` select (`All Issues` + issue types, including `Link SSL issues`)
+  - `Developer` select (`All Developers` + known developers) and `Developer Search` input (`Filter by agency or developer name`, debounced `300ms`)
+  - `Hide generic platforms` toggle checkbox
   - `Search` text input (`Search company name...`, debounced `300ms`)
 - **Reset Action:** Show a `Reset Filters` link/button whenever any filter is non-default.
 - **URL Sync:** Sync active filters to URL query parameters so views can be bookmarked or shared with the manager.

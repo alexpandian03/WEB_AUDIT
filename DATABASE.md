@@ -59,9 +59,13 @@ The central collection. **Contains all fields needed by the Dashboard, Companies
 | `hasWebsite` | `Boolean` | Yes | `true` if `websiteUrl` is present |
 | `districtId` | `ObjectId` | Yes | Reference to `districts._id` |
 | `categoryId` | `ObjectId` | Yes | Reference to `categories._id` |
-| `status` | `String` | Yes | Enum: `"no_website"`, `"pending_audit"` (UI label: `"Not audited yet"`), `"healthy"`, `"has_issues"`, `"critical"`, `"audit_failed"` |
+| `status` | `String` | Yes | Enum: `"no_website"`, `"pending_audit"` (UI label: `"Not audited yet"`), `"healthy"`, `"has_issues"`, `"critical"`, `"audit_failed"` (UI label: `"Couldn't check"`). Derived UI state `"checking"` (`"Checking..."`) is computed by the API when `status == "pending_audit"` and `claimedAt` is within 10 minutes. |
 | `mainIssue` | `String` | No | Short table label, e.g., `"Loads in 9 sec"`, `"502 error on page"`, `"No website"`, `"No issues"` |
-| `issueTypes` | `[String]` | Yes | Default `[]`. E.g., `["malware", "http_502", "slow_loading", "outdated_copyright", "needs_load_balancer", "broken_links", "incomplete_loading"]` |
+| `developerName` | `String` | No | Footer developer/agency credit name (information only, `null` if none or generic platform) |
+| `developerUrl` | `String` | No | Footer developer/agency URL (information only) |
+| `platform` | `String` | No | Detected generic builder name (e.g., `"WordPress"`, `"Shopify"`, `"Wix"`), or `null` |
+| `isGenericPlatform` | `Boolean` | Yes | Default `false`. `true` when built on a generic platform |
+| `issueTypes` | `[String]` | Yes | Default `[]`. E.g., `["malware", "http_502", "slow_loading", "outdated_copyright", "needs_load_balancer", "broken_links", "link_ssl", "incomplete_loading"]` |
 | `lastAuditedAt` | `Date` | No | Displayed as `"Last audited: <date>"` on audited rows and detail view |
 | `claimedAt` | `Date` | No | Default `null`. Timestamp when worker claimed job; claims > 10 min are released |
 | `auditAttempts` | `Number` | Yes | Default `0`. Max `3` attempts before marking `audit_failed` |
@@ -78,6 +82,10 @@ Stores detailed per-check findings and plain-English explanations for each audit
 | `auditedUrl` | `String` | Yes | Exact URL audited |
 | `overallStatus` | `String` | Yes | Enum: `"healthy"`, `"has_issues"`, `"critical"` |
 | `mainIssue` | `String` | Yes | Short summary label |
+| `developerName` | `String` | No | Footer developer/agency credit name |
+| `developerUrl` | `String` | No | Footer developer/agency URL |
+| `platform` | `String` | No | Detected generic platform name |
+| `isGenericPlatform` | `Boolean` | Yes | Default `false` |
 | `durationMs` | `Number` | Yes | Audit runtime in milliseconds |
 | `checks` | `Object` | Yes | Embedded subdocuments for the 7 checks (see below) |
 | `createdAt` | `Date` | Yes | Audit completion timestamp |
@@ -87,7 +95,7 @@ Stores detailed per-check findings and plain-English explanations for each audit
 - `reachability`: `{ status, httpCode, sslValid, sslExpiry, errorType, explanation }`
 - `incompleteLoading`: `{ status, failedAssetsCount, consoleErrorsCount, failedUrlsSample, explanation }`
 - `slowLoading`: `{ status, ttfbMs, totalLoadTimeMs, lighthouseScore, explanation }`
-- `brokenLinks`: `{ status, checkedCount, brokenCount, brokenUrlsSample, explanation }`
+- `brokenLinks`: `{ status, checkedCount, brokenCount, brokenUrlsSample, linkSslCount, linkSslUrlsSample, linkSslExplanation, explanation }`
 - `copyright`: `{ status, detectedYear, explanation }`
 - `loadBalancer`: `{ status, isLikelyNeeded, cdnOrLbDetected, parallelTestErrorRate, parallelTestSlowdownRatio, explanation }`
 - `malware`: `{ status, localFlagged, webRiskConfirmed, threatTypes, explanation }`
@@ -211,6 +219,8 @@ erDiagram
 | **Status-only filter** (e.g., `/no-website`, `Not audited yet`) | `companies` | `{ status: 1, districtId: 1, categoryId: 1 }` | Fast scan when District/Category are `All`. |
 | **Category-only filter** | `companies` | `{ categoryId: 1, status: 1 }` | Covers filtering by Category across all districts. |
 | **Issue Type filter** (`issueTypes` array) | `companies` | `{ issueTypes: 1, districtId: 1, categoryId: 1 }` | Multikey index; filters directly on `companies` without reading `audit_reports`. |
+| **Developer filter** (`developer`) | `companies` | `{ developerName: 1, districtId: 1, categoryId: 1 }` | Supports developer/agency name filtering directly on `companies`. |
+| **Hide Generic Platforms filter** (`hideGenericPlatforms`) | `companies` | `{ isGenericPlatform: 1, districtId: 1, categoryId: 1 }` | Supports excluding generic builders directly on `companies`. |
 | **Company Name Search** (`q`) | `companies` | `{ name: "text" }` | MongoDB text index for fast keyword search on `companies.name`. |
 | **KPI Count Queries** (`Companies found`, `No website`, `Has issues`, `Critical`) | `companies` | `{ districtId: 1, categoryId: 1, status: 1 }` | Served via a single `countDocuments` / `$group` aggregation over the compound index, cached at HTTP edge (`s-maxage=60`). |
 

@@ -63,10 +63,11 @@
 ### 3.1 `status` Keys & UI Labels
 - `no_website` → `"No website"`
 - `pending_audit` → `"Not audited yet"`
+- `checking` *(derived by API when `pending_audit` is actively claimed; internal `claimedAt` is never exposed)* → `"Checking..."`
 - `healthy` → `"Healthy"`
 - `has_issues` → `"Has issues"`
 - `critical` → `"Critical"`
-- `audit_failed` → `"Audit failed"`
+- `audit_failed` → `"Couldn't check"`
 
 ### 3.2 `issueType` Keys
 - `malware`
@@ -77,6 +78,7 @@
 - `incomplete_loading`
 - `slow_loading`
 - `broken_links`
+- `link_ssl`
 - `needs_load_balancer`
 - `outdated_copyright`
 
@@ -93,6 +95,10 @@
 - **Company Name Search (`q`):**
   - Trimmed string, maximum length **`100` characters**.
   - Empty string after trimming is ignored. Queries `companies` via the MongoDB text index on `name`.
+- **Developer Filter (`developer`):**
+  - Trimmed string, maximum length **`100` characters**, regex-escaped on the server before case-insensitive matching against `companies.developerName`.
+- **Generic Platform Filter (`hideGenericPlatforms`):**
+  - Optional boolean (`"true"` | `"false"`). When `true`, excludes companies with `isGenericPlatform: true`.
 - **Export Row Cap:**
   - `/api/export/csv` and `/api/export/xlsx` enforce a maximum of **`2,000` rows** per download to stay within Vercel serverless function timeout and memory limits.
 
@@ -168,6 +174,8 @@ Returns the 4 Dashboard KPI counts matching the active filters.
   - `categoryId` (`String`, optional, valid ObjectId)
   - `status` (`String`, optional, allowed status key)
   - `issueType` (`String`, optional, allowed issueType key)
+  - `developer` (`String`, optional, max 100 chars)
+  - `hideGenericPlatforms` (`Boolean`, optional, `true` | `false`)
   - `q` (`String`, optional, max 100 chars)
 - **Success Response (`200`):**
 ```json
@@ -202,6 +210,8 @@ Returns a paginated, filtered list of companies for Dashboard, Companies, No Web
   - `categoryId` (`String`, optional, valid ObjectId)
   - `status` (`String`, optional, allowed status key)
   - `issueType` (`String`, optional, allowed issueType key)
+  - `developer` (`String`, optional, max 100 chars)
+  - `hideGenericPlatforms` (`Boolean`, optional, `true` | `false`)
   - `q` (`String`, optional, max 100 chars)
   - `page` (`Number`, optional, integer `>= 1`, default `1`)
   - `limit` (`Number`, optional, integer `1..50`, default `25`, max `50`)
@@ -295,7 +305,7 @@ Downloads filtered company records as CSV (or Excel `.xlsx` in v1), capped at **
 - **Success Response (`200`):**
   - `Content-Type: text/csv; charset=utf-8` (or `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` for `.xlsx`)
   - `Content-Disposition: attachment; filename="website-audit-export.csv"`
-  - Columns: `Company Name, District, Category, Phone, Address, Website, Status, Main Issue, Last Audited`
+  - Columns: `Company Name, District, Category, Phone, Address, Website, Status, Main Issue, Developer, Platform, Last Audited`
 - **Error Response (`429`):**
 ```json
 {

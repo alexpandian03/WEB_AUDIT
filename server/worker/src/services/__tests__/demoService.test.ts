@@ -43,19 +43,27 @@ describe("demoService (mongodb-memory-server)", () => {
     ]);
   });
 
-  it("seeds 40 DEMO- companies across all statuses and clears only DEMO- records", async () => {
+  it("seeds 40 DEMO- companies across all statuses, developer/platform/link_ssl, and Checking..., and clears only DEMO- records", async () => {
     const res = await seedDemoData();
     expect(res.companiesSeeded).toBe(40);
     expect(res.reportsSeeded).toBe(26);
 
     const statuses = await CompanyModel.distinct("status");
     expect(statuses.sort()).toEqual([
+      "audit_failed",
       "critical",
       "has_issues",
       "healthy",
       "no_website",
       "pending_audit",
     ]);
+
+    expect(await CompanyModel.countDocuments({ developerName: { $ne: null } })).toBeGreaterThan(0);
+    expect(await CompanyModel.countDocuments({ isGenericPlatform: true })).toBeGreaterThan(0);
+    expect(await CompanyModel.countDocuments({ issueTypes: "link_ssl" })).toBeGreaterThan(0);
+    expect(
+      await CompanyModel.countDocuments({ status: "pending_audit", claimedAt: { $ne: null } })
+    ).toBe(2);
 
     // Add one non-demo company to verify demo:clear preserves it
     const district = await DistrictModel.findOne({ name: "Tiruchirappalli" }).lean();

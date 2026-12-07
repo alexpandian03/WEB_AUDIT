@@ -273,6 +273,10 @@
 
 ---
 
+  - Home page link checker (`linkChecker.ts`) also records HTTPS `link_ssl` certificate errors (`Has issues`).
+  - `browserChecker.ts` + `developerCreditExtractor.ts` + `platformDetector.ts` extract information-only `developerName`/`developerUrl` and `platform`/`isGenericPlatform`.
+  - API derives `"Checking..."` (`checking`) for active claims, maps `audit_failed` → `"Couldn't check"`, and supports `developer`, `hideGenericPlatforms`, and `link_ssl` filters plus `Developer` and `Platform` CSV columns.
+
 ## Post-MVP (Out of Scope for Pilot — Future Phases, No Tasks Planned)
 - **Excel (`.xlsx`) Export:** Add `GET /api/export/xlsx` using `exceljs` with the same 2,000-row cap and rate limit.
 - **Full Category & District Scale:** Expand `npm run seed` and discovery runs to **50+ categories** and **all 38 Tamil Nadu districts** (or all of India), upgrading MongoDB Atlas from M0 Free Tier to a paid tier (**M10+**) before exceeding 512 MB.

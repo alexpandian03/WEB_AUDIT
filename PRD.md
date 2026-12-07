@@ -87,8 +87,9 @@ All checks run on our company server against the **home page** (MVP & v1). No AI
   - Measure server response time (TTFB) and total page load time in headless Chrome, plus Lighthouse performance score (run locally on our server).
   - Flag as `Slow loading` (`Has issues`) if total load time exceeds 3 seconds. If total load time exceeds 6 seconds, note it as severe in the explanation text only (status stays `Has issues`).
   - Template example: *"The site takes {X} seconds to load. Most visitors leave after 3."*
-- **FR-11 (Broken Links on Home Page):**
-  - Extract `<a href>` links on the home page and issue lightweight HTTP HEAD/GET requests to detect broken internal/external links (404/5xx/timeout).
+- **FR-11 (Broken Links & Link SSL on Home Page):**
+  - Extract `<a href>` links on the home page and issue lightweight HTTP HEAD/GET requests to detect broken internal/external links (404/5xx/timeout) and HTTPS links with expired, invalid, self-signed, or mismatched SSL certificates (`link_ssl`, `Has issues`).
+  - Link SSL template example: *"{N} links on this page point to sites with a security certificate problem."*
 - **FR-12 (Copyright Year):**
   - Inspect page footer text for a copyright notice (`©` or `Copyright` + 4-digit year). Compare against current year (`2026`). Flag if older than current year.
   - Template example: *"Footer says {YEAR}. The site looks out of date."*
@@ -102,20 +103,25 @@ All checks run on our company server against the **home page** (MVP & v1). No AI
   - **Step 1 (Local Scan):** Compare links on the home page against locally cached free public blocklists and scan DOM for warning signs (hidden iframes, heavily obfuscated scripts, suspicious unrelated redirects). Mark as `Suspected`.
   - **Step 2 (Confirmation):** Only for sites flagged as `Suspected`, call **Google Web Risk Lookup API** to confirm. If confirmed, mark as `Confirmed Malware`.
   - Template example: *"This website contains links flagged as dangerous. Visitors may be at risk."*
+- **FR-14b (Developer Credit & Generic Platform — Information Only):**
+  - Detect footer developer/agency credits (`Designed by`, `Developed by`, `Website by`, `Created by`, `Built by`, `Powered by`) and store `developerName` / `developerUrl` (excluding generic platforms like WordPress, Shopify, Wix).
+  - Detect generic platforms (`WordPress`, `Shopify`, `Wix`, `Squarespace`, `Weebly`, `Webflow`, `Blogger`, etc.) from meta generator, headers, and asset paths (`platform`, `isGenericPlatform`). Information only; never affects status.
 
 ### 3.4 Status Classification & Plain-English Summary
 - **FR-15:** Assign each company an overall status:
   - `No website`: No website URL found in Google Places.
   - `Not audited yet` (`pending_audit`): Website URL found, awaiting server audit.
+  - `Checking...` (`checking`, derived by API): Website is currently claimed and being audited; never counted as an error or `Couldn't check`.
   - `Critical`: Confirmed malware, site unreachable / 5xx / 404 on home page, or expired SSL.
-  - `Has issues`: Incomplete loading, slow loading, broken links, likely needs load balancer, suspected malware (unconfirmed), or outdated copyright year.
+  - `Has issues`: Incomplete loading, slow loading, broken links, link SSL issues, likely needs load balancer, suspected malware (unconfirmed), or outdated copyright year.
   - `Healthy`: No issues detected.
+  - `Couldn't check` (`audit_failed`): Audit failed after maximum attempts.
 - **FR-16:** Store a `mainIssue` short label (e.g., `Malware link found`, `Loads in 9 sec`, `502 error on page`, `Copyright 2019`, `Needs load balancer`, `No website`, `No issues`) for table display, plus full plain-English explanations for every failed check. Display `"Last audited: <date>"` on every table row of audited companies and on every Company Audit Detail view.
 
 ### 3.5 Dashboard, Filtering & Export
 - **FR-17:** Display 4 KPI summary cards matching current filters: `Companies found`, `No website`, `Has issues`, `Critical`.
-- **FR-18:** Provide filter controls for: `District`, `Category`, `Status` (`No website`, `Not audited yet`, `Healthy`, `Has issues`, `Critical`), `Issue Type`, and text search by company name.
-- **FR-19:** **CSV Export (MVP)** and **Excel `.xlsx` Export (v1)**: Export records matching the current active filters (up to the configured maximum export row count) with columns: Company Name, District, Category, Phone, Address, Website, Status, Main Issue, and Plain-English Explanations.
+- **FR-18:** Provide filter controls for: `District`, `Category`, `Status` (`No website`, `Not audited yet`, `Checking...`, `Healthy`, `Has issues`, `Critical`, `Couldn't check`), `Issue Type` (including `Link SSL issues`), `Developer` (dropdown + search), `Hide generic platforms` toggle, and text search by company name.
+- **FR-19:** **CSV Export (MVP)** and **Excel `.xlsx` Export (v1)**: Export records matching the current active filters (up to the configured maximum export row count) with columns: Company Name, District, Category, Phone, Address, Website, Status, Main Issue, Developer, Platform, and Last Audited.
 
 ---
 

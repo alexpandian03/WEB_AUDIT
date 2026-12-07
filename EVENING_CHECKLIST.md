@@ -55,3 +55,4 @@ Follow these steps in order once your MongoDB Atlas users and Google Cloud API k
    ```bash
    npm run demo:clear
    ```
+   *(Optional: run `npm run demo:seed` first if you want to preview all statuses including `"Checking..."`, `"Couldn't check"`, developer credits, generic platforms, and `Link SSL issues` in the dashboard before running real discovery, then clear with `npm run demo:clear`.)*
