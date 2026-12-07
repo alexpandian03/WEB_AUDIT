@@ -56,6 +56,33 @@ describe("browserChecker (Playwright + local fixture HTTP server)", () => {
         `);
         return;
       }
+      if (req.url === "/credit-with-link") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`
+          <html><body>
+            <footer>Designed by <a href="https://acme-web.example">Acme Web Studio</a></footer>
+          </body></html>
+        `);
+        return;
+      }
+      if (req.url === "/credit-no-link") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`
+          <html><body>
+            <footer>Developed by Trichy Digital Agency | © 2026</footer>
+          </body></html>
+        `);
+        return;
+      }
+      if (req.url === "/powered-by-wordpress") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`
+          <html><body>
+            <footer>Powered by <a href="https://wordpress.org">WordPress</a></footer>
+          </body></html>
+        `);
+        return;
+      }
       if (req.url === "/slow") {
         setTimeout(() => {
           res.writeHead(200, { "Content-Type": "text/html" });
@@ -110,5 +137,23 @@ describe("browserChecker (Playwright + local fixture HTTP server)", () => {
 
     const slowRes = await checkWithBrowser(`${baseUrl}/slow`, { browser });
     expect(slowRes.totalLoadTimeMs).toBeGreaterThanOrEqual(350);
+  }, 30000);
+
+  it("extracts developer credit with and without links and excludes generic platforms", async () => {
+    const withLink = await checkWithBrowser(`${baseUrl}/credit-with-link`, { browser });
+    expect(withLink.developerName).toBe("Acme Web Studio");
+    expect(withLink.developerUrl).toBe("https://acme-web.example/");
+
+    const noLink = await checkWithBrowser(`${baseUrl}/credit-no-link`, { browser });
+    expect(noLink.developerName).toBe("Trichy Digital Agency");
+    expect(noLink.developerUrl).toBeNull();
+
+    const wp = await checkWithBrowser(`${baseUrl}/powered-by-wordpress`, { browser });
+    expect(wp.developerName).toBeNull();
+    expect(wp.developerUrl).toBeNull();
+
+    const normal = await checkWithBrowser(`${baseUrl}/normal`, { browser });
+    expect(normal.developerName).toBeNull();
+    expect(normal.developerUrl).toBeNull();
   }, 30000);
 });

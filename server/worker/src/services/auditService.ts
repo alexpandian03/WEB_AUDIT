@@ -45,6 +45,8 @@ export async function auditSingleCompany(
   let ttfbMs: number | null = null;
   let totalLoadTimeMs: number | null = null;
   let detectedYear: number | null = null;
+  let developerName: string | null = null;
+  let developerUrl: string | null = null;
   let lighthouseScore: number | null = null;
   let checkedLinksCount = 0;
   let brokenLinksCount = 0;
@@ -65,6 +67,8 @@ export async function auditSingleCompany(
     ttfbMs = browserRes.ttfbMs;
     totalLoadTimeMs = browserRes.totalLoadTimeMs;
     detectedYear = browserRes.detectedYear;
+    developerName = browserRes.developerName;
+    developerUrl = browserRes.developerUrl;
 
     const [lhRes, linkRes, lbRes, malwareRes] = await Promise.all([
       runLighthouseCheck(reach.finalUrl, options.lighthouseOptions),
@@ -125,6 +129,8 @@ export async function auditSingleCompany(
         auditedUrl: reach.finalUrl,
         overallStatus: classified.overallStatus,
         mainIssue: classified.mainIssue,
+        developerName,
+        developerUrl,
         durationMs,
         checks: {
           reachability: {
@@ -196,6 +202,8 @@ export async function auditSingleCompany(
       $set: {
         status: classified.overallStatus,
         mainIssue: classified.mainIssue,
+        developerName,
+        developerUrl,
         issueTypes: classified.issueTypes,
         lastAuditedAt: now,
         claimedAt: null,

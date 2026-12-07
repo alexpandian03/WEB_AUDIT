@@ -1,4 +1,5 @@
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { extractDeveloperCredit, type FooterLinkInfo } from "./developerCreditExtractor.js";
 
 export interface BrowserCheckResult {
   finalUrl: string;
@@ -8,6 +9,8 @@ export interface BrowserCheckResult {
   ttfbMs: number | null;
   totalLoadTimeMs: number | null;
   detectedYear: number | null;
+  developerName: string | null;
+  developerUrl: string | null;
   links: string[];
   hiddenIframeCount: number;
   obfuscatedScriptCount: number;
@@ -108,6 +111,17 @@ export async function checkWithBrowser(
 
       const footerEl = document.querySelector("footer");
       const footerText = footerEl?.innerText || document.body?.innerText?.slice(-1500) || "";
+      const footerScope = footerEl ?? document.body;
+      const footerLinks: FooterLinkInfo[] = Array.from(
+        footerScope ? footerScope.querySelectorAll("a[href]") : []
+      ).map((el) => {
+        const a = el as HTMLAnchorElement;
+        return {
+          text: (a.innerText || a.textContent || "").trim(),
+          href: a.href,
+          surroundingText: (a.parentElement?.innerText || a.innerText || "").trim(),
+        };
+      });
 
       const anchorEls = Array.from(document.querySelectorAll("a[href]"));
       const hrefs = anchorEls
@@ -146,6 +160,7 @@ export async function checkWithBrowser(
         ttfb,
         domLoad,
         footerText,
+        footerLinks,
         hrefs,
         hiddenIframes,
         obfuscatedScripts,
@@ -153,8 +168,8 @@ export async function checkWithBrowser(
     });
 
     const uniqueLinks = Array.from(new Set(metrics.hrefs));
-
     const failedUrlsSample = Array.from(failedUrlsSet).slice(0, MAX_FAILED_SAMPLE);
+    const developerCredit = extractDeveloperCredit(metrics.footerText, metrics.footerLinks);
 
     return {
       finalUrl: page.url(),
@@ -164,6 +179,8 @@ export async function checkWithBrowser(
       ttfbMs: metrics.ttfb,
       totalLoadTimeMs: metrics.domLoad ?? wallLoadMs,
       detectedYear: extractCopyrightYear(metrics.footerText),
+      developerName: developerCredit.developerName,
+      developerUrl: developerCredit.developerUrl,
       links: uniqueLinks,
       hiddenIframeCount: metrics.hiddenIframes,
       obfuscatedScriptCount: metrics.obfuscatedScripts,

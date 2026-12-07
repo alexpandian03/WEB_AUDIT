@@ -14,6 +14,8 @@ const auditReportSchema = new Schema(
     auditedUrl: { type: String, required: true, trim: true },
     overallStatus: { type: String, required: true, enum: REPORT_OVERALL_STATUSES },
     mainIssue: { type: String, required: true, trim: true },
+    developerName: { type: String, trim: true, default: null },
+    developerUrl: { type: String, trim: true, default: null },
     durationMs: { type: Number, required: true, min: 0 },
     checks: {
       type: new Schema(
