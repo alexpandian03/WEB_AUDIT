@@ -7,6 +7,8 @@ export interface FilterValues {
   categoryId: string;
   status: string;
   issueType: string;
+  developer?: string;
+  hideGenericPlatforms?: boolean;
   q: string;
 }
 
@@ -34,10 +36,15 @@ export function FilterBar({
   exporting = false,
 }: FilterBarProps) {
   const [searchInput, setSearchInput] = useState(values.q);
+  const [developerInput, setDeveloperInput] = useState(values.developer ?? "");
 
   useEffect(() => {
     setSearchInput(values.q);
   }, [values.q]);
+
+  useEffect(() => {
+    setDeveloperInput(values.developer ?? "");
+  }, [values.developer]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -48,11 +55,22 @@ export function FilterBar({
     return () => clearTimeout(timer);
   }, [searchInput, values, onChange]);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (developerInput !== (values.developer ?? "")) {
+        onChange({ ...values, developer: developerInput });
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [developerInput, values, onChange]);
+
   const hasActiveFilters =
     Boolean(values.districtId) ||
     Boolean(values.categoryId) ||
     (!hideStatus && Boolean(values.status)) ||
     (!hideIssueType && Boolean(values.issueType)) ||
+    Boolean(values.developer) ||
+    Boolean(values.hideGenericPlatforms) ||
     Boolean(values.q);
 
   const statusOptions = statusOptionsOverride ?? filtersData?.statuses ?? [];
@@ -150,6 +168,60 @@ export function FilterBar({
             />
           </div>
         </label>
+
+        {!hideIssueType && (
+          <>
+            <label className="flex min-w-[160px] flex-1 flex-col gap-1">
+              <span className="text-xs font-semibold text-text-secondary">Developer</span>
+              <select
+                aria-label="Developer"
+                value={
+                  (filtersData?.developers ?? []).includes(values.developer ?? "")
+                    ? (values.developer ?? "")
+                    : ""
+                }
+                onChange={(e) => {
+                  setDeveloperInput(e.target.value);
+                  onChange({ ...values, developer: e.target.value });
+                }}
+                className="h-[38px] rounded-control border border-border-default bg-surface px-md text-sm text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
+              >
+                <option value="">All Developers</option>
+                {(filtersData?.developers ?? []).map((dev) => (
+                  <option key={dev} value={dev}>
+                    {dev}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex min-w-[200px] flex-[1.2] flex-col gap-1">
+              <span className="text-xs font-semibold text-text-secondary">Developer Search</span>
+              <input
+                type="search"
+                aria-label="Filter by agency or developer name"
+                placeholder="Filter by agency or developer name"
+                maxLength={100}
+                value={developerInput}
+                onChange={(e) => setDeveloperInput(e.target.value)}
+                className="h-[38px] w-full rounded-control border border-border-default bg-surface px-md text-sm text-text-primary placeholder:text-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
+              />
+            </label>
+
+            <label className="flex h-[38px] cursor-pointer items-center gap-2 rounded-control border border-border-default bg-canvas px-md text-sm text-text-primary">
+              <input
+                type="checkbox"
+                aria-label="Hide generic platforms"
+                checked={Boolean(values.hideGenericPlatforms)}
+                onChange={(e) =>
+                  onChange({ ...values, hideGenericPlatforms: e.target.checked })
+                }
+                className="h-4 w-4 rounded border-border-strong text-accent-primary focus:ring-accent-primary"
+              />
+              <span className="whitespace-nowrap text-xs font-medium">Hide generic platforms</span>
+            </label>
+          </>
+        )}
 
         <div className="flex items-center gap-sm sm:col-span-2 lg:col-span-1">
           {hasActiveFilters && (

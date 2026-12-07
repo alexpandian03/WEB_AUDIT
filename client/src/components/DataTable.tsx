@@ -102,6 +102,7 @@ export function DataTable({
               <th className="px-lg py-md">Company</th>
               <th className="px-lg py-md">Category</th>
               {showContactColumns && <th className="px-lg py-md">Phone</th>}
+              {showContactColumns && <th className="px-lg py-md">Developer</th>}
               <th className="px-lg py-md">Website</th>
               <th className="px-lg py-md">Status</th>
               <th className="px-lg py-md">Main issue</th>
@@ -138,6 +139,11 @@ export function DataTable({
                   {showContactColumns && (
                     <td className="px-lg py-3.5 align-top text-text-secondary tabular-nums">
                       {company.phone ?? "—"}
+                    </td>
+                  )}
+                  {showContactColumns && (
+                    <td className="px-lg py-3.5 align-top text-text-secondary">
+                      {company.developerName ?? "—"}
                     </td>
                   )}
                   <td

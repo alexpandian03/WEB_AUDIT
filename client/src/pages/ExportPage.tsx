@@ -14,6 +14,8 @@ export function ExportPage() {
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("");
   const [issueType, setIssueType] = useState("");
+  const [developer, setDeveloper] = useState("");
+  const [hideGenericPlatforms, setHideGenericPlatforms] = useState(false);
   const [matchingCount, setMatchingCount] = useState<number | null>(null);
   const [loadingCount, setLoadingCount] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -33,13 +35,15 @@ export function ExportPage() {
       categoryId: categoryId || undefined,
       status: status || undefined,
       issueType: issueType || undefined,
+      developer: developer || undefined,
+      hideGenericPlatforms: hideGenericPlatforms || undefined,
     })
       .then((res) => setMatchingCount(res.companiesFound))
       .catch((err) =>
         setError(err instanceof Error ? err.message : "Could not load matching count.")
       )
       .finally(() => setLoadingCount(false));
-  }, [districtId, categoryId, status, issueType]);
+  }, [districtId, categoryId, status, issueType, developer, hideGenericPlatforms]);
 
   const handleDownloadCsv = () => {
     setExporting(true);
@@ -48,6 +52,8 @@ export function ExportPage() {
       categoryId: categoryId || undefined,
       status: status || undefined,
       issueType: issueType || undefined,
+      developer: developer || undefined,
+      hideGenericPlatforms: hideGenericPlatforms || undefined,
     });
     window.location.assign(url);
     setTimeout(() => setExporting(false), 1200);
@@ -130,6 +136,29 @@ export function ExportPage() {
                 </option>
               ))}
             </select>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-text-secondary">Developer</span>
+            <input
+              type="search"
+              aria-label="Export Developer"
+              placeholder="Filter by agency or developer name"
+              maxLength={100}
+              value={developer}
+              onChange={(e) => setDeveloper(e.target.value)}
+              className="h-[38px] rounded-control border border-border-default bg-surface px-md text-sm text-text-primary placeholder:text-text-muted"
+            />
+          </label>
+
+          <label className="flex h-[38px] cursor-pointer items-center gap-2 self-end rounded-control border border-border-default bg-canvas px-md text-sm text-text-primary">
+            <input
+              type="checkbox"
+              checked={hideGenericPlatforms}
+              onChange={(e) => setHideGenericPlatforms(e.target.checked)}
+              className="h-4 w-4 rounded border-border-strong text-accent-primary"
+            />
+            <span className="text-xs font-medium">Hide generic platforms</span>
           </label>
         </div>
 

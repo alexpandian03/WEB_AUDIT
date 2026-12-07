@@ -24,6 +24,7 @@ export interface FiltersData {
   categories: FilterCategory[];
   statuses: FilterOption<CompanyStatus>[];
   issueTypes: FilterOption<IssueType>[];
+  developers?: string[];
 }
 
 export interface CompanySummary {
@@ -45,6 +46,10 @@ export interface CompanyItem {
   status: CompanyStatus;
   statusLabel: string;
   mainIssue: string | null;
+  developerName?: string | null;
+  developerUrl?: string | null;
+  platform?: string | null;
+  isGenericPlatform?: boolean;
   issueTypes: IssueType[];
   lastAuditedAt: string | null;
 }
@@ -67,12 +72,20 @@ export interface CompanyReportData {
     categoryName: string;
     status: CompanyStatus;
     statusLabel: string;
+    developerName?: string | null;
+    developerUrl?: string | null;
+    platform?: string | null;
+    isGenericPlatform?: boolean;
     lastAuditedAt: string | null;
   };
   report: {
     auditedUrl: string;
     overallStatus: "healthy" | "has_issues" | "critical";
     mainIssue: string;
+    developerName?: string | null;
+    developerUrl?: string | null;
+    platform?: string | null;
+    isGenericPlatform?: boolean;
     durationMs: number;
     checks: {
       reachability: {
@@ -101,6 +114,9 @@ export interface CompanyReportData {
         checkedCount: number;
         brokenCount: number;
         brokenUrlsSample: string[];
+        linkSslCount?: number;
+        linkSslUrlsSample?: string[];
+        linkSslExplanation?: string | null;
         explanation: string;
       };
       copyright: {
@@ -132,6 +148,8 @@ export interface CompanyQueryParams {
   categoryId?: string;
   status?: string;
   issueType?: string;
+  developer?: string;
+  hideGenericPlatforms?: boolean;
   q?: string;
   page?: number;
   limit?: number;
@@ -154,6 +172,8 @@ export function buildQueryString(params: CompanyQueryParams): string {
   if (params.categoryId) sp.set("categoryId", params.categoryId);
   if (params.status) sp.set("status", params.status);
   if (params.issueType) sp.set("issueType", params.issueType);
+  if (params.developer) sp.set("developer", params.developer);
+  if (params.hideGenericPlatforms) sp.set("hideGenericPlatforms", "true");
   if (params.q) sp.set("q", params.q);
   if (params.page && params.page > 1) sp.set("page", String(params.page));
   if (params.limit) sp.set("limit", String(params.limit));

@@ -80,6 +80,10 @@ companiesRouter.get("/companies", validateCompanyQueryMiddleware, async (_req, r
       status: c.status,
       statusLabel: STATUS_LABELS[c.status as CompanyStatus] ?? c.status,
       mainIssue: c.mainIssue ?? null,
+      developerName: c.developerName ?? null,
+      developerUrl: c.developerUrl ?? null,
+      platform: c.platform ?? null,
+      isGenericPlatform: Boolean(c.isGenericPlatform),
       issueTypes: c.issueTypes ?? [],
       lastAuditedAt: c.lastAuditedAt ? new Date(c.lastAuditedAt).toISOString() : null,
     }));
@@ -148,6 +152,10 @@ companiesRouter.get("/companies/:id/report", async (req, res) => {
           categoryName: categoryMap.get(String(company.categoryId)) ?? "Unknown",
           status: company.status,
           statusLabel: STATUS_LABELS[company.status as CompanyStatus] ?? company.status,
+          developerName: company.developerName ?? null,
+          developerUrl: company.developerUrl ?? null,
+          platform: company.platform ?? null,
+          isGenericPlatform: Boolean(company.isGenericPlatform),
           lastAuditedAt: company.lastAuditedAt
             ? new Date(company.lastAuditedAt).toISOString()
             : null,
@@ -156,6 +164,10 @@ companiesRouter.get("/companies/:id/report", async (req, res) => {
           auditedUrl: report.auditedUrl,
           overallStatus: report.overallStatus,
           mainIssue: report.mainIssue,
+          developerName: report.developerName ?? null,
+          developerUrl: report.developerUrl ?? null,
+          platform: report.platform ?? null,
+          isGenericPlatform: Boolean(report.isGenericPlatform),
           durationMs: report.durationMs,
           checks: report.checks,
         },

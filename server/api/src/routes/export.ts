@@ -17,6 +17,8 @@ const CSV_HEADERS = [
   "Website",
   "Status",
   "Main Issue",
+  "Developer",
+  "Platform",
   "Last Audited",
 ] as const;
 
@@ -45,6 +47,8 @@ exportRouter.get("/export/csv", validateCompanyQueryMiddleware, async (_req, res
       c.websiteUrl ?? "",
       STATUS_LABELS[c.status as CompanyStatus] ?? c.status,
       c.mainIssue ?? "",
+      c.developerName ?? "",
+      c.platform ?? "",
       c.lastAuditedAt ? new Date(c.lastAuditedAt).toISOString().slice(0, 10) : "",
     ]);
 

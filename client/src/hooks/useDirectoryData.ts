@@ -34,6 +34,8 @@ export function useDirectoryData(fixedStatus?: string) {
     categoryId: searchParams.get("categoryId") ?? "",
     status: fixedStatus ?? (searchParams.get("status") ?? ""),
     issueType: searchParams.get("issueType") ?? "",
+    developer: searchParams.get("developer") ?? "",
+    hideGenericPlatforms: searchParams.get("hideGenericPlatforms") === "true",
     q: searchParams.get("q") ?? "",
   };
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -45,6 +47,8 @@ export function useDirectoryData(fixedStatus?: string) {
       if (next.categoryId) sp.set("categoryId", next.categoryId);
       if (!fixedStatus && next.status) sp.set("status", next.status);
       if (next.issueType) sp.set("issueType", next.issueType);
+      if (next.developer) sp.set("developer", next.developer);
+      if (next.hideGenericPlatforms) sp.set("hideGenericPlatforms", "true");
       if (next.q) sp.set("q", next.q);
       setSearchParams(sp);
     },
@@ -86,6 +90,8 @@ export function useDirectoryData(fixedStatus?: string) {
       categoryId: values.categoryId || undefined,
       status: values.status || undefined,
       issueType: values.issueType || undefined,
+      developer: values.developer || undefined,
+      hideGenericPlatforms: values.hideGenericPlatforms || undefined,
       q: values.q || undefined,
       page,
       limit: 25,
@@ -106,7 +112,16 @@ export function useDirectoryData(fixedStatus?: string) {
     } finally {
       setLoading(false);
     }
-  }, [values.districtId, values.categoryId, values.status, values.issueType, values.q, page]);
+  }, [
+    values.districtId,
+    values.categoryId,
+    values.status,
+    values.issueType,
+    values.developer,
+    values.hideGenericPlatforms,
+    values.q,
+    page,
+  ]);
 
   useEffect(() => {
     void loadData();
@@ -138,17 +153,29 @@ export function useDirectoryData(fixedStatus?: string) {
       categoryId: values.categoryId || undefined,
       status: values.status || undefined,
       issueType: values.issueType || undefined,
+      developer: values.developer || undefined,
+      hideGenericPlatforms: values.hideGenericPlatforms || undefined,
       q: values.q || undefined,
     });
     window.location.assign(url);
     setTimeout(() => setExporting(false), 1200);
-  }, [values.districtId, values.categoryId, values.status, values.issueType, values.q]);
+  }, [
+    values.districtId,
+    values.categoryId,
+    values.status,
+    values.issueType,
+    values.developer,
+    values.hideGenericPlatforms,
+    values.q,
+  ]);
 
   const hasActiveFilters =
     Boolean(values.districtId) ||
     Boolean(values.categoryId) ||
     (!fixedStatus && Boolean(values.status)) ||
     Boolean(values.issueType) ||
+    Boolean(values.developer) ||
+    Boolean(values.hideGenericPlatforms) ||
     Boolean(values.q);
 
   return {

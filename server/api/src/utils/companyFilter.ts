@@ -2,6 +2,10 @@ import type { ValidatedCompanyQuery } from "@web-audit/shared";
 import { CategoryModel, DistrictModel } from "@web-audit/shared/models";
 import mongoose from "mongoose";
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function buildMongoCompanyFilter(query: ValidatedCompanyQuery): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
 
@@ -16,6 +20,12 @@ export function buildMongoCompanyFilter(query: ValidatedCompanyQuery): Record<st
   }
   if (query.issueType) {
     filter.issueTypes = query.issueType;
+  }
+  if (query.developer) {
+    filter.developerName = { $regex: escapeRegex(query.developer), $options: "i" };
+  }
+  if (query.hideGenericPlatforms) {
+    filter.isGenericPlatform = { $ne: true };
   }
   if (query.q) {
     filter.$text = { $search: query.q };

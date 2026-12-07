@@ -88,6 +88,18 @@ export function AuditDrawer({ open, loading, error, data, onClose }: AuditDrawer
           explanation: checks.brokenLinks.explanation,
           metric: `Checked ${checks.brokenLinks.checkedCount}, Broken ${checks.brokenLinks.brokenCount}`,
         },
+        ...(checks.brokenLinks.linkSslCount && checks.brokenLinks.linkSslCount > 0
+          ? [
+              {
+                title: "Link SSL Issues",
+                status: "fail",
+                explanation:
+                  checks.brokenLinks.linkSslExplanation ??
+                  `${checks.brokenLinks.linkSslCount} link(s) on this page point to sites with a security certificate problem.`,
+                metric: `Affected links: ${checks.brokenLinks.linkSslCount}`,
+              },
+            ]
+          : []),
         {
           title: "Load Balancer Need (Estimate Only)",
           status: checks.loadBalancer.status,
@@ -170,6 +182,33 @@ export function AuditDrawer({ open, loading, error, data, onClose }: AuditDrawer
                       Phone: {data.company.phone}
                     </div>
                   )}
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+                    <span>
+                      Developer:{" "}
+                      {data.report.developerName ? (
+                        data.report.developerUrl ? (
+                          <a
+                            href={data.report.developerUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-accent-primary hover:underline"
+                          >
+                            {data.report.developerName}
+                          </a>
+                        ) : (
+                          <strong>{data.report.developerName}</strong>
+                        )
+                      ) : (
+                        "None detected"
+                      )}
+                    </span>
+                    <span>
+                      Platform:{" "}
+                      {data.report.platform
+                        ? `${data.report.platform}${data.report.isGenericPlatform ? " (Generic)" : ""}`
+                        : "Custom / Unknown"}
+                    </span>
+                  </div>
                 </div>
                 <StatusBadge status={data.company.status} />
               </div>

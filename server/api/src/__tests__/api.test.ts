@@ -283,4 +283,75 @@ describe("Read-only API integration tests (supertest + mongodb-memory-server)", 
     expect(blocked.body.error.code).toBe("RATE_LIMITED");
     expect(blocked.headers["retry-after"]).toBeDefined();
   });
+
+  it("filters by developer, hideGenericPlatforms, and link_ssl, and exports Developer & Platform CSV columns", async () => {
+    const district = await DistrictModel.create({
+      name: "Tiruchirappalli",
+      state: "Tamil Nadu",
+      subAreas: [],
+      isActive: true,
+    });
+    const category = await CategoryModel.create({
+      name: "Dental clinics",
+      group: "Health",
+      isActive: true,
+    });
+
+    await CompanyModel.create([
+      {
+        placeId: "f1",
+        name: "Custom Site Co",
+        websiteUrl: "https://custom.example",
+        hasWebsite: true,
+        districtId: district._id,
+        categoryId: category._id,
+        status: "has_issues",
+        mainIssue: "1 link SSL issue",
+        developerName: "Acme (Trichy) Studio",
+        platform: null,
+        isGenericPlatform: false,
+        issueTypes: ["link_ssl"],
+      },
+      {
+        placeId: "f2",
+        name: "WP Site Co",
+        websiteUrl: "https://wp.example",
+        hasWebsite: true,
+        districtId: district._id,
+        categoryId: category._id,
+        status: "healthy",
+        mainIssue: "No issues",
+        developerName: "Beta Agency",
+        platform: "WordPress",
+        isGenericPlatform: true,
+        issueTypes: [],
+      },
+    ]);
+
+    const filtersRes = await request(app).get("/api/filters");
+    expect(filtersRes.body.data.developers).toEqual(["Acme (Trichy) Studio", "Beta Agency"]);
+    expect(
+      filtersRes.body.data.issueTypes.some((i: { key: string }) => i.key === "link_ssl")
+    ).toBe(true);
+
+    const devRes = await request(app).get("/api/companies?developer=Acme%20(Trichy)");
+    expect(devRes.status).toBe(200);
+    expect(devRes.body.data).toHaveLength(1);
+    expect(devRes.body.data[0].name).toBe("Custom Site Co");
+
+    const hideGenericRes = await request(app).get("/api/companies?hideGenericPlatforms=true");
+    expect(hideGenericRes.status).toBe(200);
+    expect(hideGenericRes.body.data).toHaveLength(1);
+    expect(hideGenericRes.body.data[0].name).toBe("Custom Site Co");
+
+    const sslRes = await request(app).get("/api/companies?issueType=link_ssl");
+    expect(sslRes.status).toBe(200);
+    expect(sslRes.body.data).toHaveLength(1);
+
+    const csvRes = await request(app).get("/api/export/csv");
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.text).toContain('"Developer","Platform"');
+    expect(csvRes.text).toContain('"Acme (Trichy) Studio",""');
+    expect(csvRes.text).toContain('"Beta Agency","WordPress"');
+  });
 });

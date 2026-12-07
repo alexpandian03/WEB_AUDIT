@@ -4,7 +4,7 @@ import {
   ISSUE_TYPE_LABELS,
   STATUS_LABELS,
 } from "@web-audit/shared";
-import { CategoryModel, DistrictModel } from "@web-audit/shared/models";
+import { CategoryModel, CompanyModel, DistrictModel } from "@web-audit/shared/models";
 import { Router } from "express";
 import { connectToDatabase } from "../db/connect.js";
 
@@ -13,14 +13,19 @@ export const filtersRouter = Router();
 filtersRouter.get("/filters", async (_req, res) => {
   try {
     await connectToDatabase();
-    const [districts, categories] = await Promise.all([
+    const [districts, categories, rawDevelopers] = await Promise.all([
       DistrictModel.find({ isActive: true }, { _id: 1, name: 1, state: 1 })
         .sort({ name: 1 })
         .lean(),
       CategoryModel.find({ isActive: true }, { _id: 1, name: 1, group: 1 })
         .sort({ name: 1 })
         .lean(),
+      CompanyModel.distinct("developerName", { developerName: { $ne: null } }),
     ]);
+
+    const developers = (rawDevelopers as unknown[])
+      .filter((name): name is string => typeof name === "string" && name.trim().length > 0)
+      .sort((a, b) => a.localeCompare(b));
 
     res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate");
     res.status(200).json({
@@ -43,6 +48,7 @@ filtersRouter.get("/filters", async (_req, res) => {
           key,
           label: ISSUE_TYPE_LABELS[key],
         })),
+        developers,
       },
       meta: {},
     });

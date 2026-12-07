@@ -41,7 +41,11 @@ describe("FilterBar", () => {
       { key: "has_issues", label: "Has issues" },
       { key: "critical", label: "Critical" },
     ],
-    issueTypes: [{ key: "slow_loading", label: "Slow Loading" }],
+    issueTypes: [
+      { key: "slow_loading", label: "Slow Loading" },
+      { key: "link_ssl", label: "Link SSL issues" },
+    ],
+    developers: ["Acme Web Studio"],
   };
 
   const emptyValues: FilterValues = {
@@ -82,6 +86,12 @@ describe("FilterBar", () => {
     const resetBtn = screen.getByRole("button", { name: /reset filters/i });
     fireEvent.click(resetBtn);
     expect(onReset).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByLabelText("Hide generic platforms"));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ hideGenericPlatforms: true })
+    );
+    expect(screen.getByPlaceholderText("Filter by agency or developer name")).toBeInTheDocument();
   });
 });
 

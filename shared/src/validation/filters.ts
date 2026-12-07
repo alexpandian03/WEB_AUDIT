@@ -17,6 +17,8 @@ export interface ValidatedCompanyQuery {
   categoryId?: string;
   status?: CompanyStatus;
   issueType?: IssueType;
+  developer?: string;
+  hideGenericPlatforms?: boolean;
   q?: string;
   page: number;
   limit: number;
@@ -94,6 +96,32 @@ export function validateCompanyQuery(
       };
     }
     result.q = q;
+  }
+
+  const developer = asString(raw.developer);
+  if (developer !== undefined) {
+    if (developer.length > MAX_SEARCH_LENGTH) {
+      return {
+        ok: false,
+        code: "INVALID_QUERY",
+        message: `developer filter must be at most ${MAX_SEARCH_LENGTH} characters.`,
+      };
+    }
+    result.developer = developer;
+  }
+
+  if (raw.hideGenericPlatforms !== undefined && raw.hideGenericPlatforms !== "") {
+    if (raw.hideGenericPlatforms === "true" || raw.hideGenericPlatforms === true) {
+      result.hideGenericPlatforms = true;
+    } else if (raw.hideGenericPlatforms === "false" || raw.hideGenericPlatforms === false) {
+      result.hideGenericPlatforms = false;
+    } else {
+      return {
+        ok: false,
+        code: "INVALID_QUERY",
+        message: "hideGenericPlatforms must be true or false.",
+      };
+    }
   }
 
   if (raw.page !== undefined && raw.page !== "") {
