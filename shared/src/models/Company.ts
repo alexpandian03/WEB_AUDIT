@@ -20,6 +20,8 @@ const companySchema = new Schema(
     mainIssue: { type: String, trim: true, default: null },
     developerName: { type: String, trim: true, default: null },
     developerUrl: { type: String, trim: true, default: null },
+    platform: { type: String, trim: true, default: null },
+    isGenericPlatform: { type: Boolean, required: true, default: false },
     issueTypes: {
       type: [String],
       required: true,
@@ -40,6 +42,7 @@ companySchema.index({ issueTypes: 1, districtId: 1, categoryId: 1 });
 companySchema.index({ name: "text" });
 companySchema.index({ status: 1, claimedAt: 1, auditAttempts: 1 });
 companySchema.index({ developerName: 1, districtId: 1, categoryId: 1 });
+companySchema.index({ isGenericPlatform: 1, districtId: 1, categoryId: 1 });
 
 export type CompanyDoc = InferSchemaType<typeof companySchema> & {
   _id: mongoose.Types.ObjectId;

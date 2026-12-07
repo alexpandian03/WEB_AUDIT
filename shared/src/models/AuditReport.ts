@@ -16,6 +16,8 @@ const auditReportSchema = new Schema(
     mainIssue: { type: String, required: true, trim: true },
     developerName: { type: String, trim: true, default: null },
     developerUrl: { type: String, trim: true, default: null },
+    platform: { type: String, trim: true, default: null },
+    isGenericPlatform: { type: Boolean, required: true, default: false },
     durationMs: { type: Number, required: true, min: 0 },
     checks: {
       type: new Schema(

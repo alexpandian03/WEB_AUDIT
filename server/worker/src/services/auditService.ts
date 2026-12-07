@@ -10,6 +10,7 @@ import {
   type LoadBalancerCheckOptions,
 } from "../auditors/loadBalancerEstimator.js";
 import { scanForMalware, type MalwareScanOptions } from "../auditors/malwareScanner.js";
+import { detectGenericPlatform } from "../auditors/platformDetector.js";
 import { runAuditQueue, type AuditQueueSummary } from "../queue/auditQueue.js";
 import { loadLocalBlocklist } from "./blocklistSync.js";
 
@@ -47,6 +48,8 @@ export async function auditSingleCompany(
   let detectedYear: number | null = null;
   let developerName: string | null = null;
   let developerUrl: string | null = null;
+  let platform: string | null = null;
+  let isGenericPlatform = false;
   let lighthouseScore: number | null = null;
   let checkedLinksCount = 0;
   let brokenLinksCount = 0;
@@ -69,6 +72,14 @@ export async function auditSingleCompany(
     detectedYear = browserRes.detectedYear;
     developerName = browserRes.developerName;
     developerUrl = browserRes.developerUrl;
+    const platformRes = detectGenericPlatform({
+      metaGenerator: browserRes.metaGenerator,
+      headers: reach.headers,
+      assetUrls: browserRes.assetUrls,
+      footerText: browserRes.footerText,
+    });
+    platform = platformRes.platform;
+    isGenericPlatform = platformRes.isGenericPlatform;
 
     const [lhRes, linkRes, lbRes, malwareRes] = await Promise.all([
       runLighthouseCheck(reach.finalUrl, options.lighthouseOptions),
@@ -131,6 +142,8 @@ export async function auditSingleCompany(
         mainIssue: classified.mainIssue,
         developerName,
         developerUrl,
+        platform,
+        isGenericPlatform,
         durationMs,
         checks: {
           reachability: {
@@ -204,6 +217,8 @@ export async function auditSingleCompany(
         mainIssue: classified.mainIssue,
         developerName,
         developerUrl,
+        platform,
+        isGenericPlatform,
         issueTypes: classified.issueTypes,
         lastAuditedAt: now,
         claimedAt: null,

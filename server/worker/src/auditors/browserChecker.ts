@@ -11,6 +11,9 @@ export interface BrowserCheckResult {
   detectedYear: number | null;
   developerName: string | null;
   developerUrl: string | null;
+  metaGenerator: string | null;
+  assetUrls: string[];
+  footerText: string;
   links: string[];
   hiddenIframeCount: number;
   obfuscatedScriptCount: number;
@@ -123,6 +126,15 @@ export async function checkWithBrowser(
         };
       });
 
+      const metaGen = document.querySelector('meta[name="generator" i]');
+      const metaGenerator = metaGen?.getAttribute("content")?.trim() || null;
+
+      const assetUrls = Array.from(
+        document.querySelectorAll("img[src], script[src], link[href]")
+      )
+        .map((el) => el.getAttribute("src") || el.getAttribute("href") || "")
+        .filter((val) => Boolean(val));
+
       const anchorEls = Array.from(document.querySelectorAll("a[href]"));
       const hrefs = anchorEls
         .map((a) => (a as HTMLAnchorElement).href)
@@ -161,6 +173,8 @@ export async function checkWithBrowser(
         domLoad,
         footerText,
         footerLinks,
+        metaGenerator,
+        assetUrls,
         hrefs,
         hiddenIframes,
         obfuscatedScripts,
@@ -181,6 +195,9 @@ export async function checkWithBrowser(
       detectedYear: extractCopyrightYear(metrics.footerText),
       developerName: developerCredit.developerName,
       developerUrl: developerCredit.developerUrl,
+      metaGenerator: metrics.metaGenerator,
+      assetUrls: metrics.assetUrls,
+      footerText: metrics.footerText,
       links: uniqueLinks,
       hiddenIframeCount: metrics.hiddenIframes,
       obfuscatedScriptCount: metrics.obfuscatedScripts,
