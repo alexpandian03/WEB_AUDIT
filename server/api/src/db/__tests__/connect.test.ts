@@ -26,8 +26,13 @@ describe("API serverless database connection", () => {
 
   it("reuses the cached connection and disables autoIndex/autoCreate", async () => {
     process.env.MONGODB_URI = "mongodb://localhost:27017/web_audit_test";
-    const connectSpy = vi.spyOn(mongoose, "connect").mockResolvedValue(mongoose);
-    const disconnectSpy = vi.spyOn(mongoose, "disconnect").mockResolvedValue();
+    const connectSpy = vi.spyOn(mongoose, "connect").mockImplementation(async () => {
+      Object.defineProperty(mongoose.connection, "readyState", { value: 1, configurable: true });
+      return mongoose;
+    });
+    const disconnectSpy = vi.spyOn(mongoose, "disconnect").mockImplementation(async () => {
+      Object.defineProperty(mongoose.connection, "readyState", { value: 0, configurable: true });
+    });
 
     const first = await connectToDatabase();
     const second = await connectToDatabase();
