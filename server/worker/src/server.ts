@@ -6,7 +6,7 @@ import { connectWorkerDatabase } from "./db/connect.js";
 import { runPendingAudits } from "./services/auditService.js";
 import { discoverCompanies } from "./services/discoverService.js";
 
-const WORKER_PORT = Number(process.env.WORKER_PORT ?? 3002);
+const WORKER_PORT = Number(process.env.PORT ?? process.env.WORKER_PORT ?? 3002);
 
 const DISTRICT_ALIASES: Record<string, string> = {
   trichy: "Tiruchirappalli",
