@@ -3,7 +3,7 @@
   "installCommand": "cd ../.. && npm install",
   "buildCommand": "cd ../.. && npm run build --workspace=shared && npm run build --workspace=server/api",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/src/index.ts" }
+    { "source": "/api/(.*)", "destination": "/api/index.mjs" }
   ],
   "headers": [
     {
