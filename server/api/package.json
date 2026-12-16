@@ -15,14 +15,14 @@
     "dotenv": "^16.6.1",
     "exceljs": "^4.4.0",
     "express": "^4.21.1",
-    "mongoose": "^8.19.4"
+    "mongoose": "^8.19.4",
+    "typescript": "^5.7.2"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "tsx": "^4.19.2"
   }
 }
