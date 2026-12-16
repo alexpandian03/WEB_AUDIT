@@ -16,8 +16,18 @@ export interface CreateAppOptions {
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
 
-  const allowedOrigin = process.env.ALLOWED_ORIGIN || "http://localhost:5173";
-  app.use(cors({ origin: allowedOrigin, methods: ["GET"] }));
+  const rawOrigin = (process.env.ALLOWED_ORIGIN || "http://localhost:5173").trim();
+  const normalizedOrigins = rawOrigin
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  const corsOrigin =
+    normalizedOrigins.includes("*")
+      ? "*"
+      : normalizedOrigins.length === 1
+        ? normalizedOrigins[0]
+        : normalizedOrigins;
+  app.use(cors({ origin: corsOrigin, methods: ["GET"] }));
 
   app.use((_req, res, next) => {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
