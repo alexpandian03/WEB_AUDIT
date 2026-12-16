@@ -232,6 +232,13 @@ async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
       errBody?.error?.message ?? "Could not load data. Please try again."
     );
   }
+  if (!body) {
+    throw new ApiClientError(
+      res.status,
+      "INVALID_RESPONSE",
+      "API returned an invalid response. Check that VITE_API_BASE_URL points to your deployed API."
+    );
+  }
   return body as T;
 }
 
