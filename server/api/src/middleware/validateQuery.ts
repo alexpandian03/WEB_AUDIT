@@ -13,7 +13,7 @@ export function validateCompanyQueryMiddleware(
   next: NextFunction
 ): void {
   const parsed = validateCompanyQuery(req.query as Record<string, unknown>);
-  if (!parsed.ok) {
+  if ("code" in parsed) {
     res.status(400).json({
       error: {
         code: parsed.code,
