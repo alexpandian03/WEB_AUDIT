@@ -1,6 +1,6 @@
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
 import { ISSUE_TYPES } from "../constants/issueTypes.js";
-import { COMPANY_STATUSES } from "../constants/statuses.js";
+import { COMPANY_STATUSES, COPYRIGHT_STATUSES } from "../constants/statuses.js";
 
 const companySchema = new Schema(
   {
@@ -28,6 +28,15 @@ const companySchema = new Schema(
       enum: ISSUE_TYPES,
       default: [],
     },
+    copyrightYear: { type: Number, default: null },
+    copyrightStatus: {
+      type: String,
+      enum: COPYRIGHT_STATUSES,
+      default: null,
+    },
+    brokenLinksCount: { type: Number, required: true, default: 0, min: 0 },
+    checkedLinksCount: { type: Number, required: true, default: 0, min: 0 },
+    linkSslIssuesCount: { type: Number, required: true, default: 0, min: 0 },
     lastAuditedAt: { type: Date, default: null },
     claimedAt: { type: Date, default: null },
     auditAttempts: { type: Number, required: true, default: 0, min: 0, max: 3 },

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "tsx watch src/server.ts",
     "seed": "tsx src/cli/seed.ts",
     "db:check": "tsx src/cli/dbCheck.ts",
     "keys:check": "tsx src/cli/keysCheck.ts",

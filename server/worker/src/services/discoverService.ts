@@ -9,8 +9,6 @@ import {
 } from "./placesClient.js";
 import { getMonthlyPlacesRequestsUsed, getPlacesMonthlyCap } from "./quotaService.js";
 
-const TARGET_COMPANIES_PER_CATEGORY = 100;
-
 const SOCIAL_OR_DIRECTORY_DOMAINS = [
   "facebook.com",
   "fb.com",
@@ -43,6 +41,7 @@ export interface DiscoverOptions {
   districtName: string;
   categoryName: string;
   subArea?: string;
+  customQuery?: string;
   maxRequests?: number;
   dryRun?: boolean;
   placesOptions?: PlacesClientOptions;
@@ -163,9 +162,9 @@ export async function discoverCompanies(options: DiscoverOptions): Promise<Disco
       ? district.subAreas
       : [district.name];
 
-  const plannedQueries = subAreasToSearch.map((subArea) =>
-    buildPlacesQuery(category.name, subArea, district.name)
-  );
+  const plannedQueries = options.customQuery
+    ? [options.customQuery]
+    : subAreasToSearch.map((subArea) => buildPlacesQuery(category.name, subArea, district.name));
 
   const monthlyCap = getPlacesMonthlyCap();
   const monthlyUsedAtStart = await getMonthlyPlacesRequestsUsed();
@@ -234,14 +233,6 @@ export async function discoverCompanies(options: DiscoverOptions): Promise<Disco
 
   try {
     for (const query of plannedQueries) {
-      const existingCategoryCount = await CompanyModel.countDocuments({
-        districtId: district._id,
-        categoryId: category._id,
-      });
-      if (existingCategoryCount >= TARGET_COMPANIES_PER_CATEGORY) {
-        break;
-      }
-
       const remainingBudget = effectiveBudget - requestsUsed;
       if (remainingBudget <= 0) {
         break;

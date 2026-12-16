@@ -104,14 +104,18 @@ export async function runKeysCheck(options: KeysCheckOptions = {}): Promise<Keys
   log(`Google Places API key: ${placesKey ? "PASS" : "FAIL"}`);
 
   // 3. Google Web Risk key: exactly ONE lookup of a harmless known-good URL
+  let webRiskError: string | null = null;
   if (process.env.GOOGLE_WEB_RISK_API_KEY) {
     const wr = await checkUrlWithWebRisk("https://example.com", {
       fetchFn,
       cache: new Map(),
     });
     webRiskKey = wr.checked && wr.error === null;
+    webRiskError = wr.error;
   }
-  log(`Google Web Risk API key: ${webRiskKey ? "PASS" : "FAIL"}`);
+  log(
+    `Google Web Risk API key: ${webRiskKey ? "PASS" : `FAIL${webRiskError ? ` (${webRiskError})` : ""}`}`
+  );
 
   if (!options.skipConnect && process.env.MONGODB_URI) {
     await disconnectWorkerDatabase().catch(() => undefined);

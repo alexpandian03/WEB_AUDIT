@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { CategoryModel, DistrictModel } from "@web-audit/shared/models";
 import {
   connectWorkerDatabase,
   disconnectWorkerDatabase,
@@ -7,13 +8,21 @@ import {
 import { seedDatabase } from "../services/seedService.js";
 
 async function main(): Promise<void> {
+  const activateAll = process.argv.includes("--activate-all");
   await connectWorkerDatabase();
   try {
     await syncDatabaseIndexes();
     const result = await seedDatabase();
+    if (activateAll) {
+      await Promise.all([
+        CategoryModel.updateMany({}, { $set: { isActive: true } }),
+        DistrictModel.updateMany({}, { $set: { isActive: true } }),
+      ]);
+    }
     console.log(
       `Seed complete: districts(upserted=${result.districtsUpserted}, matched=${result.districtsMatched}), ` +
-        `categories(upserted=${result.categoriesUpserted}, matched=${result.categoriesMatched})`
+        `categories(upserted=${result.categoriesUpserted}, matched=${result.categoriesMatched})` +
+        (activateAll ? ", activatedAllCategories=true" : "")
     );
   } finally {
     await disconnectWorkerDatabase();

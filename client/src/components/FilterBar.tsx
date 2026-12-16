@@ -9,6 +9,10 @@ export interface FilterValues {
   issueType: string;
   developer?: string;
   hideGenericPlatforms?: boolean;
+  copyrightStatus?: string;
+  brokenLinksFilter?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
   q: string;
 }
 
@@ -21,6 +25,7 @@ interface FilterBarProps {
   hideIssueType?: boolean;
   statusOptionsOverride?: Array<{ key: string; label: string }>;
   onExportCsv?: () => void;
+  onExportXlsx?: () => void;
   exporting?: boolean;
 }
 
@@ -33,6 +38,7 @@ export function FilterBar({
   hideIssueType = false,
   statusOptionsOverride,
   onExportCsv,
+  onExportXlsx,
   exporting = false,
 }: FilterBarProps) {
   const [searchInput, setSearchInput] = useState(values.q);
@@ -234,15 +240,26 @@ export function FilterBar({
               <span>Reset Filters</span>
             </button>
           )}
+          {onExportXlsx && (
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={onExportXlsx}
+              className="inline-flex h-[38px] items-center gap-2 rounded-control bg-accent-primary px-lg text-sm font-medium text-on-dark transition-colors hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{exporting ? "Preparing export..." : "Export Excel"}</span>
+            </button>
+          )}
           {onExportCsv && (
             <button
               type="button"
               disabled={exporting}
               onClick={onExportCsv}
-              className="inline-flex h-[38px] items-center gap-2 rounded-control bg-accent-primary px-lg text-sm font-medium text-on-dark transition-colors hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
+              className="inline-flex h-[38px] items-center gap-2 rounded-control border border-border-strong bg-surface px-md text-sm font-medium text-text-primary transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              <span>{exporting ? "Preparing export..." : "Export CSV"}</span>
+              <span>Export CSV</span>
             </button>
           )}
         </div>

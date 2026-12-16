@@ -114,26 +114,22 @@ describe("worker database indexes, unique constraints, and idempotent seed", () 
     const secondDistrictCount = await DistrictModel.countDocuments();
     const secondCategoryCount = await CategoryModel.countDocuments();
 
-    expect(firstDistrictCount).toBe(38);
-    expect(secondDistrictCount).toBe(38);
+    expect(firstDistrictCount).toBe(TAMIL_NADU_DISTRICTS.length);
+    expect(secondDistrictCount).toBe(TAMIL_NADU_DISTRICTS.length);
     expect(firstCategoryCount).toBe(BUSINESS_CATEGORIES.length);
     expect(secondCategoryCount).toBe(BUSINESS_CATEGORIES.length);
 
     const activeDistricts = await DistrictModel.find({ isActive: true }).lean();
-    expect(activeDistricts.map((d) => d.name)).toEqual(["Tiruchirappalli"]);
+    expect(activeDistricts).toHaveLength(TAMIL_NADU_DISTRICTS.length);
 
     const activeCategories = await CategoryModel.find({ isActive: true }).lean();
-    expect(activeCategories.map((c) => c.name).sort()).toEqual([
-      "Dental clinics",
-      "Digital marketing agencies",
-      "Real estate agents",
-    ]);
+    expect(activeCategories).toHaveLength(BUSINESS_CATEGORIES.length);
   });
 
   it("does not overwrite a manually changed isActive flag on re-seed", async () => {
     await seedDatabase();
 
-    await DistrictModel.updateOne({ name: "Chennai" }, { $set: { isActive: true } });
+    await DistrictModel.updateOne({ name: "Chennai" }, { $set: { isActive: false } });
     await CategoryModel.updateOne({ name: "Dental clinics" }, { $set: { isActive: false } });
 
     await seedDatabase();
@@ -141,7 +137,7 @@ describe("worker database indexes, unique constraints, and idempotent seed", () 
     const chennai = await DistrictModel.findOne({ name: "Chennai" }).lean();
     const dental = await CategoryModel.findOne({ name: "Dental clinics" }).lean();
 
-    expect(chennai?.isActive).toBe(true);
+    expect(chennai?.isActive).toBe(false);
     expect(dental?.isActive).toBe(false);
   });
 });

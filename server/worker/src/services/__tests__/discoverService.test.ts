@@ -63,6 +63,7 @@ describe("discoverCompanies (mocked Places API + mongodb-memory-server)", () => 
   });
 
   it("refuses inactive districts or categories", async () => {
+    await DistrictModel.updateOne({ name: "Chennai" }, { $set: { isActive: false } });
     await expect(
       discoverCompanies({
         districtName: "Chennai",
@@ -71,6 +72,7 @@ describe("discoverCompanies (mocked Places API + mongodb-memory-server)", () => 
       })
     ).rejects.toThrow(/inactive/i);
 
+    await CategoryModel.updateOne({ name: "Hospitals" }, { $set: { isActive: false } });
     await expect(
       discoverCompanies({
         districtName: "Tiruchirappalli",

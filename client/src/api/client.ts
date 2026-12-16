@@ -1,6 +1,12 @@
-import type { DisplayStatus, IssueType } from "@web-audit/shared";
+import type {
+  CopyrightStatus,
+  DisplayStatus,
+  IssueType,
+} from "@web-audit/shared";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "";
+const WORKER_API_BASE =
+  (import.meta.env.VITE_WORKER_API_URL as string | undefined)?.replace(/\/$/, "") ?? "/worker-api";
 
 export interface FilterDistrict {
   id: string;
@@ -27,11 +33,26 @@ export interface FiltersData {
   developers?: string[];
 }
 
+export interface WebsiteStats {
+  totalWebsites: number;
+  brokenLinks: number;
+  noneFound: number;
+  sslIssues: number;
+  copyrightCurrent: number;
+  copyrightOutdated: number;
+  copyrightNoYear: number;
+  copyrightMissing: number;
+  copyrightUnknown: number;
+  pendingOrChecking: number;
+  auditedWebsites: number;
+}
+
 export interface CompanySummary {
   companiesFound: number;
   noWebsite: number;
   hasIssues: number;
   critical: number;
+  websiteStats?: WebsiteStats;
 }
 
 export interface CompanyItem {
@@ -51,6 +72,11 @@ export interface CompanyItem {
   platform?: string | null;
   isGenericPlatform?: boolean;
   issueTypes: IssueType[];
+  copyrightYear?: number | null;
+  copyrightStatus?: CopyrightStatus | null;
+  brokenLinksCount?: number;
+  checkedLinksCount?: number;
+  linkSslIssuesCount?: number;
   lastAuditedAt: string | null;
 }
 
@@ -150,9 +176,14 @@ export interface CompanyQueryParams {
   issueType?: string;
   developer?: string;
   hideGenericPlatforms?: boolean;
+  hasWebsite?: boolean;
+  copyrightStatus?: string;
+  brokenLinksFilter?: string;
   q?: string;
   page?: number;
   limit?: number;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
 }
 
 export class ApiClientError extends Error {
@@ -174,9 +205,14 @@ export function buildQueryString(params: CompanyQueryParams): string {
   if (params.issueType) sp.set("issueType", params.issueType);
   if (params.developer) sp.set("developer", params.developer);
   if (params.hideGenericPlatforms) sp.set("hideGenericPlatforms", "true");
+  if (params.hasWebsite !== undefined) sp.set("hasWebsite", String(params.hasWebsite));
+  if (params.copyrightStatus) sp.set("copyrightStatus", params.copyrightStatus);
+  if (params.brokenLinksFilter) sp.set("brokenLinksFilter", params.brokenLinksFilter);
   if (params.q) sp.set("q", params.q);
   if (params.page && params.page > 1) sp.set("page", String(params.page));
   if (params.limit) sp.set("limit", String(params.limit));
+  if (params.sortBy) sp.set("sortBy", params.sortBy);
+  if (params.sortOrder) sp.set("sortOrder", params.sortOrder);
   const str = sp.toString();
   return str ? `?${str}` : "";
 }
@@ -235,4 +271,120 @@ export async function fetchCompanyReport(
 export function getCsvExportUrl(params: CompanyQueryParams): string {
   const qs = buildQueryString({ ...params, page: undefined, limit: undefined });
   return `${API_BASE}/api/export/csv${qs}`;
+}
+
+export function getXlsxExportUrl(params: CompanyQueryParams): string {
+  const qs = buildQueryString({ ...params, page: undefined, limit: undefined });
+  return `${API_BASE}/api/export/xlsx${qs}`;
+}
+
+export interface SearchAuditResponse {
+  districtId: string | null;
+  districtName: string;
+  categoryId: string | null;
+  categoryName: string;
+  uniqueCompaniesFound: number;
+  newCompaniesAdded: number;
+  pendingAuditCount: number;
+  noWebsiteCount: number;
+}
+
+export interface WorkerStatusResponse {
+  isRunning: boolean;
+  activeAudits: number;
+  pendingAudits: number;
+  completedAudits: number;
+  lastError: string | null;
+}
+
+async function fetchWorkerJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${WORKER_API_BASE}${path}`, {
+    headers: { "Content-Type": "application/json" },
+    ...init,
+  });
+  const body = (await res.json().catch(() => null)) as
+    | { data?: T; error?: { code?: string; message?: string } }
+    | null;
+
+  if (!res.ok) {
+    throw new ApiClientError(
+      res.status,
+      body?.error?.code ?? "WORKER_REQUEST_FAILED",
+      body?.error?.message ?? "Worker service is unavailable. Make sure the worker server is running."
+    );
+  }
+  return body!.data as T;
+}
+
+export async function triggerSearchAudit(
+  query: string,
+  maxRequests = 2
+): Promise<SearchAuditResponse> {
+  return fetchWorkerJson<SearchAuditResponse>("/search-audit", {
+    method: "POST",
+    body: JSON.stringify({ query, maxRequests }),
+  });
+}
+
+export async function triggerStartAudits(params?: {
+  districtId?: string;
+  categoryId?: string;
+}): Promise<{ queued: number; started: boolean }> {
+  return fetchWorkerJson<{ queued: number; started: boolean }>("/start", {
+    method: "POST",
+    body: JSON.stringify(params ?? {}),
+  });
+}
+
+export async function triggerForceRefresh(params?: {
+  districtId?: string;
+  categoryId?: string;
+}): Promise<{ queued: number }> {
+  return fetchWorkerJson<{ queued: number }>("/refresh", {
+    method: "POST",
+    body: JSON.stringify(params ?? {}),
+  });
+}
+
+export async function triggerStopAudits(): Promise<{ stopped: boolean }> {
+  return fetchWorkerJson<{ stopped: boolean }>("/stop", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export async function fetchWorkerStatus(): Promise<WorkerStatusResponse> {
+  return fetchWorkerJson<WorkerStatusResponse>("/status");
+}
+
+export interface CategoryCountItem {
+  id: string;
+  name: string;
+  group: string;
+  isActive: boolean;
+  totalCompanies: number;
+  withWebsite: number;
+  noWebsite: number;
+  hasIssues: number;
+  critical: number;
+  pendingAudit: number;
+}
+
+export async function fetchCategoryCounts(
+  districtId?: string,
+  signal?: AbortSignal
+): Promise<CategoryCountItem[]> {
+  const qs = districtId ? `?districtId=${encodeURIComponent(districtId)}` : "";
+  const res = await fetchJson<{ data: CategoryCountItem[] }>(`/api/categories/counts${qs}`, signal);
+  return res.data;
+}
+
+export async function triggerDiscoverCategory(
+  districtId: string,
+  categoryId: string
+): Promise<SearchAuditResponse> {
+  return fetchWorkerJson<SearchAuditResponse>("/discover-category", {
+    method: "POST",
+    body: JSON.stringify({ districtId, categoryId }),
+  });
 }

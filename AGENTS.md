@@ -58,6 +58,8 @@ Every implementation task must follow these rules strictly.
   - Never use the `worker_readwrite` database user in `server/api/`; `server/api/` must only use `vercel_readonly`.
   - Never expose `discovery_jobs` on the public/internal API.
   - Reuse the MongoDB connection across serverless invocations (`globalThis` cache) and follow the exact response `{ data, meta }` and error `{ error: { code, message } }` shapes in `API.md`.
+- **Worker Trigger API (`server/worker/`):**
+  - Live `"Audit websites"` search and `"Force Refresh"` triggers (`POST /api/worker/search-audit`, `POST /api/worker/refresh`, `GET /api/worker/status`) live exclusively in `server/worker/` (company server / local dev), never in `server/api/`.
 - **Database Changes (`DATABASE.md`):**
   - Follow `DATABASE.md` exactly. Any new collection, field, or index must be added to `DATABASE.md` first (or in the same change) with approval.
   - Keep `companies` self-sufficient for list/filter views (`status`, `mainIssue`, `issueTypes[]`, `lastAuditedAt`, `claimedAt`, `auditAttempts`) so list/filter queries never read `audit_reports`.

@@ -32,7 +32,7 @@ The system is strictly split into **two independent runtimes** that never execut
    - **Zero Secrets / Zero Write Access:** Holds no Google API keys and connects to MongoDB Atlas using a **read-only** database user.
 
 2. **Runtime 2 — Data Collection & Audit Worker (Company Server / Pilot Dev Machine)**
-   - **CLI Scripts (`server/worker/`):** Executed manually by the team operator (`npm run seed`, `npm run discover`, `npm run audit`). Nothing from `server/worker/` runs on Vercel.
+   - **CLI Scripts & Worker Trigger Server (`server/worker/`):** Executed via CLI (`npm run seed`, `npm run discover`, `npm run audit`) or via the worker HTTP trigger server (`npm run dev` / port `3002`, proxied at `/worker-api` in Vite dev) for live `"Audit websites"` search and `"Force Refresh"`. Nothing from `server/worker/` runs on Vercel.
    - **Discovery Engine:** Calls Google Places API (New), paginates sub-areas, deduplicates by `placeId`, and writes companies (`no_website` or `pending_audit`) plus run logs (`discovery_jobs`) to MongoDB Atlas.
    - **Audit Worker Pool:** Runs up to **8 concurrent audits** across different domains using headless Chrome, Lighthouse, HTTP checks, and local malware blocklists, calling Google Web Risk API only to confirm locally flagged sites.
 

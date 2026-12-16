@@ -156,4 +156,12 @@ describe("browserChecker (Playwright + local fixture HTTP server)", () => {
     expect(normal.developerName).toBeNull();
     expect(normal.developerUrl).toBeNull();
   }, 30000);
+
+  it("extracts copyright year when year precedes symbol or follows company name", () => {
+    expect(extractCopyrightYear("2025 © All rights reserved by Digitz India Technologies")).toBe(
+      2025
+    );
+    expect(extractCopyrightYear("Copyright © Digitz India Technologies 2024")).toBe(2024);
+    expect(extractCopyrightYear("2018 - 2025 © Example Co")).toBe(2025);
+  });
 });

@@ -60,6 +60,23 @@ export function buildMongoCompanyFilter(
   if (query.hideGenericPlatforms) {
     filter.isGenericPlatform = { $ne: true };
   }
+  if (query.hasWebsite !== undefined) {
+    filter.hasWebsite = query.hasWebsite;
+  }
+  if (query.copyrightStatus) {
+    filter.copyrightStatus = query.copyrightStatus === "unknown" ? null : query.copyrightStatus;
+  }
+  if (query.brokenLinksFilter === "has_broken") {
+    filter.brokenLinksCount = { $gt: 0 };
+  } else if (query.brokenLinksFilter === "none_found") {
+    filter.brokenLinksCount = 0;
+    filter.linkSslIssuesCount = 0;
+    if (!filter.status) {
+      filter.status = { $in: ["healthy", "has_issues", "critical"] };
+    }
+  } else if (query.brokenLinksFilter === "has_ssl_issues") {
+    filter.linkSslIssuesCount = { $gt: 0 };
+  }
   if (query.q) {
     filter.$text = { $search: query.q };
   }

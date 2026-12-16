@@ -90,7 +90,7 @@
   - `page`: Integer `>= 1`, default `1`.
   - `limit`: Integer `1..50`, default `25`. Maximum page size is strictly **`50`**.
 - **Sorting (`sortBy`, `sortOrder`):**
-  - Allowed `sortBy` values: `name`, `status`, `lastAuditedAt`, `createdAt`. Default: `name`.
+  - Allowed `sortBy` values: `name`, `status`, `lastAuditedAt`, `createdAt`, `brokenLinksCount`, `copyrightYear`. Default: `name`.
   - Allowed `sortOrder` values: `asc`, `desc`. Default: `asc`.
 - **Company Name Search (`q`):**
   - Trimmed string, maximum length **`100` characters**.
@@ -166,6 +166,8 @@ Returns active districts, categories, status options, and issue type options for
 
 ---
 
+- `GET /api/categories/counts?districtId=<id>` — Returns all seeded categories with per-category company counts (`totalCompanies`, `withWebsite`, `noWebsite`, `hasIssues`, `critical`, `pendingAudit`) for the selected district.
+
 ### 5.3 `GET /api/companies/summary`
 Returns the 4 Dashboard KPI counts matching the active filters.
 - **Cache Header:** `Cache-Control: s-maxage=60, stale-while-revalidate`
@@ -212,10 +214,13 @@ Returns a paginated, filtered list of companies for Dashboard, Companies, No Web
   - `issueType` (`String`, optional, allowed issueType key)
   - `developer` (`String`, optional, max 100 chars)
   - `hideGenericPlatforms` (`Boolean`, optional, `true` | `false`)
+  - `hasWebsite` (`Boolean`, optional, `true` | `false`)
+  - `copyrightStatus` (`String`, optional, `current` | `outdated` | `no_year` | `missing` | `unknown`)
+  - `brokenLinksFilter` (`String`, optional, `has_broken` | `none_found` | `has_ssl_issues`)
   - `q` (`String`, optional, max 100 chars)
   - `page` (`Number`, optional, integer `>= 1`, default `1`)
   - `limit` (`Number`, optional, integer `1..50`, default `25`, max `50`)
-  - `sortBy` (`String`, optional, `name` | `status` | `lastAuditedAt` | `createdAt`, default `name`)
+  - `sortBy` (`String`, optional, `name` | `status` | `lastAuditedAt` | `createdAt` | `brokenLinksCount` | `copyrightYear`, default `name`)
   - `sortOrder` (`String`, optional, `asc` | `desc`, default `asc`)
 - **Success Response (`200`):**
 ```json
@@ -318,7 +323,18 @@ Downloads filtered company records as CSV (or Excel `.xlsx` in v1), capped at **
 
 ---
 
-## 6. External APIs & Integrations (Runtime 2 Only)
+## 6. Worker Trigger Endpoints (`server/worker/` — Company Server / Local Dev Only)
+
+`server/api/` on Vercel remains strictly read-only (`GET` only, `vercel_readonly`). Live search-triggered discovery and re-auditing run on `server/worker/` (default port `3002`, proxied at `/worker-api` in local Vite dev or configured via `VITE_WORKER_API_URL`):
+
+- `POST /api/worker/search-audit` — Accepts `{ query: string, maxRequests?: number }`, parses or resolves district/category/search query, runs Google Places discovery, and triggers background website audits for newly discovered pending companies. Returns `{ data: { jobId, discovered, pendingAudit } }`.
+- `POST /api/worker/discover-category` — Accepts `{ districtId, categoryId, maxRequests?: number }`, runs full sub-area Google Places discovery up to `100+` companies for that district & category, and triggers background website audits.
+- `POST /api/worker/refresh` — Accepts `{ districtId?, categoryId?, companyIds? }`, re-queues matching websites to `pending_audit` and runs the audit worker in the background.
+- `GET /api/worker/status` — Returns `{ data: { isRunning, activeAudits, pendingAudits, completedAudits } }` for live UI progress polling.
+
+---
+
+## 7. External APIs & Integrations (Runtime 2 Only)
 
 All external APIs are called **only** by `server/worker/` on the company server. Vercel (`server/api/`) never calls external APIs and holds no external keys.
 

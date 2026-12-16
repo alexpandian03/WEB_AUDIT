@@ -66,6 +66,11 @@ The central collection. **Contains all fields needed by the Dashboard, Companies
 | `platform` | `String` | No | Detected generic builder name (e.g., `"WordPress"`, `"Shopify"`, `"Wix"`), or `null` |
 | `isGenericPlatform` | `Boolean` | Yes | Default `false`. `true` when built on a generic platform |
 | `issueTypes` | `[String]` | Yes | Default `[]`. E.g., `["malware", "http_502", "slow_loading", "outdated_copyright", "needs_load_balancer", "broken_links", "link_ssl", "incomplete_loading"]` |
+| `copyrightYear` | `Number` | No | Latest copyright year extracted from footer (e.g., `2013`, `2026`), or `null` |
+| `copyrightStatus` | `String` | No | Enum: `"current"`, `"outdated"`, `"no_year"`, `"missing"`, or `null` before audit |
+| `brokenLinksCount` | `Number` | Yes | Default `0`. Count of broken links found on the website |
+| `checkedLinksCount` | `Number` | Yes | Default `0`. Total links checked on the website |
+| `linkSslIssuesCount` | `Number` | Yes | Default `0`. Count of links with SSL/TLS certificate issues |
 | `lastAuditedAt` | `Date` | No | Displayed as `"Last audited: <date>"` on audited rows and detail view |
 | `claimedAt` | `Date` | No | Default `null`. Timestamp when worker claimed job; claims > 10 min are released |
 | `auditAttempts` | `Number` | Yes | Default `0`. Max `3` attempts before marking `audit_failed` |

@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { CategoriesPage } from "./pages/CategoriesPage";
 import { DirectoryPage } from "./pages/DirectoryPage";
 import { ExportPage } from "./pages/ExportPage";
 
@@ -20,18 +21,23 @@ export function App() {
               <DirectoryPage
                 title="Dashboard"
                 subtitle="Find the companies whose websites need help, and help them."
+                showHeroSearch
+                useWebsiteAuditView
                 showKpis
                 showExportButton
               />
             }
           />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route
             path="/companies"
             element={
               <DirectoryPage
                 title="Companies"
                 subtitle="Full searchable directory of discovered companies."
+                tableVariant="website_audit"
                 showContactColumns
+                showExportButton
               />
             }
           />
@@ -42,6 +48,7 @@ export function App() {
                 title="No Website"
                 subtitle="Companies with no website listed on Google Places."
                 fixedStatus="no_website"
+                tableVariant="no_website"
                 hideStatusFilter
                 hideIssueFilter
                 showContactColumns
@@ -55,7 +62,9 @@ export function App() {
             element={
               <DirectoryPage
                 title="Audit Reports"
-                subtitle="Click any audited company row to inspect all 7 plain-English checks."
+                subtitle="Click any audited website row to inspect all 7 plain-English checks."
+                useWebsiteAuditView
+                showExportButton
                 statusOptionsOverride={REPORT_STATUS_OPTIONS}
               />
             }

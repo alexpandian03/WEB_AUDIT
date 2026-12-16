@@ -146,24 +146,24 @@ Use a **4px base unit** with standard spacing steps:
 ## 5. Navigation & Forms
 
 ### 5.1 Navigation
-- **Sidebar Items (5 items, exact order):**
+- **Sidebar Items (6 items, exact order):**
   1. `Dashboard` (`/`)
-  2. `Companies` (`/companies`)
-  3. `No Website` (`/no-website`)
-  4. `Audit Reports` (`/reports`)
-  5. `Export` (`/export`)
+  2. `Categories` (`/categories`)
+  3. `Companies` (`/companies`)
+  4. `No Website` (`/no-website`)
+  5. `Audit Reports` (`/reports`)
+  6. `Export` (`/export`)
 - **Active State:** `#0D9488` background pill with `#FFFFFF` text and icon.
-- **Read-Only Rule:** No login button, no user profile menu, and no admin/job-triggering buttons anywhere in the UI.
+- **Worker Trigger Controls:** The Dashboard hero search bar (`"Audit websites"`) and `"Force Refresh"` / `"Auditing: X/Y"` progress badge communicate with `server/worker/` (`VITE_WORKER_API_URL` / `/worker-api`), while `server/api/` remains read-only. No login or user profile menu.
 
 ### 5.2 Filter Bar & Search Form
-- **Layout:** Horizontal flex/grid bar above the data table containing:
-  - `District` select (`All Districts` + districts)
-  - `Category` select (`All Categories` + categories)
-  - `Status` select (`All`, `No website`, `Not audited yet`, `Checking...`, `Healthy`, `Has issues`, `Critical`, `Couldn't check`)
-  - `Issue` select (`All Issues` + issue types, including `Link SSL issues`)
-  - `Developer` select (`All Developers` + known developers) and `Developer Search` input (`Filter by agency or developer name`, debounced `300ms`)
-  - `Hide generic platforms` toggle checkbox
-  - `Search` text input (`Search company name...`, debounced `300ms`)
+- **Hero Search Bar (Dashboard):** Clean search prompt (`"Find what's holding a website back."`, input + `"Audit websites"` primary button, quick example chips) to trigger live discovery + auditing via `server/worker/`.
+- **Pill Filter Panel & Results Bar:**
+  - Results header with live count (`Results X of Y`), summary badges (`Broken Links`, `Outdated`, `SSL Issues`), `Search results...`, sort select (`Most broken links`, `Name A–Z`, `Last audited`), collapsible `Filters` button, and `Export CSV` button.
+  - Collapsible 3-column pill filter panel: `COPYRIGHT STATUS` (`All`, `Current`, `Outdated`, `No Year`, `Missing`, `Couldn't Check`), `BROKEN LINKS & SSL` (`All`, `Has broken`, `None found`, `Has SSL issues`), and `DEVELOPER ATTRIBUTION` (`All developers` select, `Filter by agency or developer name...`, `Hide generic platforms` toggle), alongside District/Category/Status dropdowns when browsing all records.
+- **Data Table (Website Audit View):**
+  - Default Dashboard & Audit Reports views focus on companies with websites (`hasWebsite: true`; companies without websites remain in the dedicated `No Website` view).
+  - Columns: `WEBSITE` (letter avatar + company name + clickable domain URL), `COPYRIGHT` (status pill `Current` / `Outdated` / `No year` / `Unknown` + year or `Checking...` / `In queue`), `DEVELOPER` (agency name + `Agency` or `None found`), `BROKEN LINKS` (`X / Y` ratio or `Scanning...` / `Queued`), `LINK SSL ISSUES` (`None found` / issue count / `—`), `AUDIT LOGS` (`View Logs ->` button, `Auditing now`, or `In queue`).
 - **Reset Action:** Show a `Reset Filters` link/button whenever any filter is non-default.
 - **URL Sync:** Sync active filters to URL query parameters so views can be bookmarked or shared with the manager.
 

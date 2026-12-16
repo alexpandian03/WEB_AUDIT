@@ -1,12 +1,26 @@
 import { ISSUE_TYPES, type IssueType } from "../constants/issueTypes.js";
-import { DISPLAY_STATUSES, type DisplayStatus } from "../constants/statuses.js";
+import {
+  BROKEN_LINKS_FILTERS,
+  COPYRIGHT_STATUSES,
+  DISPLAY_STATUSES,
+  type BrokenLinksFilter,
+  type CopyrightStatus,
+  type DisplayStatus,
+} from "../constants/statuses.js";
 
 export const MAX_PAGE_SIZE = 50;
 export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_EXPORT_ROWS = 2000;
 export const MAX_SEARCH_LENGTH = 100;
 
-export const ALLOWED_SORT_FIELDS = ["name", "status", "lastAuditedAt", "createdAt"] as const;
+export const ALLOWED_SORT_FIELDS = [
+  "name",
+  "status",
+  "lastAuditedAt",
+  "createdAt",
+  "brokenLinksCount",
+  "copyrightYear",
+] as const;
 export type SortField = (typeof ALLOWED_SORT_FIELDS)[number];
 
 export const ALLOWED_SORT_ORDERS = ["asc", "desc"] as const;
@@ -19,6 +33,9 @@ export interface ValidatedCompanyQuery {
   issueType?: IssueType;
   developer?: string;
   hideGenericPlatforms?: boolean;
+  hasWebsite?: boolean;
+  copyrightStatus?: CopyrightStatus | "unknown";
+  brokenLinksFilter?: BrokenLinksFilter;
   q?: string;
   page: number;
   limit: number;
@@ -122,6 +139,39 @@ export function validateCompanyQuery(
         message: "hideGenericPlatforms must be true or false.",
       };
     }
+  }
+
+  if (raw.hasWebsite !== undefined && raw.hasWebsite !== "") {
+    if (raw.hasWebsite === "true" || raw.hasWebsite === true) {
+      result.hasWebsite = true;
+    } else if (raw.hasWebsite === "false" || raw.hasWebsite === false) {
+      result.hasWebsite = false;
+    } else {
+      return {
+        ok: false,
+        code: "INVALID_QUERY",
+        message: "hasWebsite must be true or false.",
+      };
+    }
+  }
+
+  const copyrightStatus = asString(raw.copyrightStatus);
+  if (copyrightStatus !== undefined) {
+    if (
+      copyrightStatus !== "unknown" &&
+      !(COPYRIGHT_STATUSES as readonly string[]).includes(copyrightStatus)
+    ) {
+      return { ok: false, code: "INVALID_QUERY", message: "Invalid copyrightStatus value." };
+    }
+    result.copyrightStatus = copyrightStatus as CopyrightStatus | "unknown";
+  }
+
+  const brokenLinksFilter = asString(raw.brokenLinksFilter);
+  if (brokenLinksFilter !== undefined) {
+    if (!(BROKEN_LINKS_FILTERS as readonly string[]).includes(brokenLinksFilter)) {
+      return { ok: false, code: "INVALID_QUERY", message: "Invalid brokenLinksFilter value." };
+    }
+    result.brokenLinksFilter = brokenLinksFilter as BrokenLinksFilter;
   }
 
   if (raw.page !== undefined && raw.page !== "") {

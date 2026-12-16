@@ -135,11 +135,15 @@ export async function checkUrlWithWebRisk(
 
     if (res.status === 403 || res.status === 429) {
       fatalDisabledForProcess = true;
+      const errBody = (await res.json().catch(() => null)) as {
+        error?: { message?: string };
+      } | null;
+      const detail = errBody?.error?.message ? `: ${errBody.error.message}` : "";
       return {
         checked: false,
         confirmed: false,
         threatTypes: [],
-        error: `Google Web Risk API returned HTTP ${res.status}`,
+        error: `Google Web Risk API returned HTTP ${res.status}${detail}`,
       };
     }
 

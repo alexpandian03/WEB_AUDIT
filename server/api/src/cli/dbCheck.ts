@@ -1,3 +1,4 @@
+import "dotenv/config";
 import mongoose from "mongoose";
 import { DistrictModel } from "@web-audit/shared/models";
 import { connectToDatabase, disconnectDatabase } from "../db/connect.js";

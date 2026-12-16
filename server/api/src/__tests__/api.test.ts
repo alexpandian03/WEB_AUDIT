@@ -147,7 +147,7 @@ describe("Read-only API integration tests (supertest + mongodb-memory-server)", 
     const summary = await request(app).get(`/api/companies/summary?districtId=${district._id}`);
     expect(summary.status).toBe(200);
     expect(summary.headers["cache-control"]).toContain("s-maxage=60");
-    expect(summary.body.data).toEqual({
+    expect(summary.body.data).toMatchObject({
       companiesFound: 3,
       noWebsite: 1,
       hasIssues: 0,
@@ -269,9 +269,26 @@ describe("Read-only API integration tests (supertest + mongodb-memory-server)", 
     expect(csvRes.text).toContain(`"'=CMD|'/C calc'!A0"`);
     expect(csvRes.text).toContain(`"'+91-99999"`);
     expect(csvRes.text).toContain(`"'@EvilAddr"`);
+    expect(csvRes.text).toContain('"All Issues"');
     const lines = csvRes.text.trim().split(/\r?\n/);
     // 1 header + 2 capped rows
     expect(lines).toHaveLength(3);
+
+    const xlsxRes = await request(app)
+      .get("/api/export/xlsx")
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => callback(null, Buffer.concat(chunks)));
+      });
+    expect(xlsxRes.status).toBe(200);
+    expect(xlsxRes.headers["content-type"]).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    expect(xlsxRes.headers["content-disposition"]).toContain("website-audit-report.xlsx");
+    expect(Buffer.isBuffer(xlsxRes.body)).toBe(true);
+    expect((xlsxRes.body as Buffer).subarray(0, 2).toString("utf8")).toBe("PK");
   });
 
   it("enforces rate limiting with 429 RATE_LIMITED", async () => {
@@ -408,11 +425,16 @@ describe("Read-only API integration tests (supertest + mongodb-memory-server)", 
     expect(failedRes.body.data[0].statusLabel).toBe("Couldn't check");
 
     const summaryRes = await request(app).get("/api/companies/summary");
-    expect(summaryRes.body.data).toEqual({
+    expect(summaryRes.body.data).toMatchObject({
       companiesFound: 2,
       noWebsite: 0,
       hasIssues: 0,
       critical: 0,
+      websiteStats: {
+        totalWebsites: 2,
+        pendingOrChecking: 1,
+        auditedWebsites: 1,
+      },
     });
 
     const csvRes = await request(app).get("/api/export/csv?status=checking");

@@ -1,13 +1,19 @@
+import { useNavigate } from "react-router-dom";
 import { AuditDrawer } from "../components/AuditDrawer";
 import { DataTable } from "../components/DataTable";
 import { FilterBar } from "../components/FilterBar";
+import { HeroSearchBar } from "../components/HeroSearchBar";
 import { KpiCard } from "../components/KpiCard";
+import { PillFilterPanel } from "../components/PillFilterPanel";
 import { useDirectoryData } from "../hooks/useDirectoryData";
 
 interface DirectoryPageProps {
   title: string;
   subtitle?: string;
   fixedStatus?: string;
+  showHeroSearch?: boolean;
+  useWebsiteAuditView?: boolean;
+  tableVariant?: "default" | "website_audit" | "no_website";
   showKpis?: boolean;
   showContactColumns?: boolean;
   hideStatusFilter?: boolean;
@@ -21,6 +27,9 @@ export function DirectoryPage({
   title,
   subtitle,
   fixedStatus,
+  showHeroSearch = false,
+  useWebsiteAuditView = false,
+  tableVariant,
   showKpis = false,
   showContactColumns = false,
   hideStatusFilter = false,
@@ -29,6 +38,7 @@ export function DirectoryPage({
   emptyMessage,
   statusOptionsOverride,
 }: DirectoryPageProps) {
+  const navigate = useNavigate();
   const {
     filtersData,
     summary,
@@ -39,6 +49,11 @@ export function DirectoryPage({
     values,
     hasActiveFilters,
     exporting,
+    searching,
+    starting,
+    stopping,
+    workerRunning,
+    workerError,
     drawerOpen,
     drawerLoading,
     drawerError,
@@ -50,26 +65,42 @@ export function DirectoryPage({
     openReport,
     closeReport,
     triggerExportCsv,
-  } = useDirectoryData(fixedStatus);
+    triggerExportXlsx,
+    runSearchAudit,
+    runStartAudits,
+    runStopAudits,
+  } = useDirectoryData(fixedStatus, {
+    hasWebsiteOnly: useWebsiteAuditView,
+    defaultSortBy: useWebsiteAuditView ? "brokenLinksCount" : "name",
+    defaultSortOrder: useWebsiteAuditView ? "desc" : "asc",
+  });
+
+  const totalWebsites = summary?.websiteStats?.totalWebsites ?? 0;
+  const auditedWebsites = summary?.websiteStats?.auditedWebsites ?? 0;
+  const pendingOrChecking = summary?.websiteStats?.pendingOrChecking ?? 0;
 
   return (
     <section className="space-y-xl">
-      <header className="space-y-xs">
-        <h1 className="text-2xl font-bold leading-8 text-text-primary">{title}</h1>
-        {subtitle && <p className="text-sm leading-5 text-text-secondary">{subtitle}</p>}
-      </header>
-
-      <FilterBar
-        filtersData={filtersData}
-        values={values}
-        onChange={updateFilters}
-        onReset={resetFilters}
-        hideStatus={hideStatusFilter}
-        hideIssueType={hideIssueFilter}
-        statusOptionsOverride={statusOptionsOverride}
-        onExportCsv={showExportButton ? triggerExportCsv : undefined}
-        exporting={exporting}
-      />
+      {showHeroSearch ? (
+        <HeroSearchBar
+          onSearchAudit={runSearchAudit}
+          onStartAudits={runStartAudits}
+          onStopAudits={runStopAudits}
+          searching={searching}
+          starting={starting}
+          stopping={stopping}
+          error={workerError}
+          auditingTotal={totalWebsites}
+          auditingCompleted={auditedWebsites}
+          isAuditing={workerRunning && pendingOrChecking > 0}
+          isPaused={!workerRunning && pendingOrChecking > 0}
+        />
+      ) : (
+        <header className="space-y-xs">
+          <h1 className="text-2xl font-bold leading-8 text-text-primary">{title}</h1>
+          {subtitle && <p className="text-sm leading-5 text-text-secondary">{subtitle}</p>}
+        </header>
+      )}
 
       {showKpis && (
         <div className="grid grid-cols-2 gap-lg lg:grid-cols-4">
@@ -77,30 +108,67 @@ export function DirectoryPage({
             label="Companies found"
             value={summary?.companiesFound ?? null}
             loading={loading && !summary}
-            onClick={() => updateFilters({ ...values, status: "" })}
+            onClick={() => navigate("/companies")}
           />
           <KpiCard
             label="No website"
             value={summary?.noWebsite ?? null}
             loading={loading && !summary}
             tone="noweb"
-            onClick={() => updateFilters({ ...values, status: "no_website" })}
+            onClick={() => navigate("/no-website")}
           />
           <KpiCard
             label="Has issues"
             value={summary?.hasIssues ?? null}
             loading={loading && !summary}
             tone="issues"
-            onClick={() => updateFilters({ ...values, status: "has_issues" })}
+            onClick={() =>
+              updateFilters({
+                ...values,
+                status: values.status === "has_issues" ? "" : "has_issues",
+              })
+            }
           />
           <KpiCard
             label="Critical"
             value={summary?.critical ?? null}
             loading={loading && !summary}
             tone="critical"
-            onClick={() => updateFilters({ ...values, status: "critical" })}
+            onClick={() =>
+              updateFilters({
+                ...values,
+                status: values.status === "critical" ? "" : "critical",
+              })
+            }
           />
         </div>
+      )}
+
+      {useWebsiteAuditView ? (
+        <PillFilterPanel
+          filtersData={filtersData}
+          values={values}
+          totalMatching={meta?.total ?? items.length}
+          websiteStats={summary?.websiteStats}
+          onChange={updateFilters}
+          onReset={resetFilters}
+          onExportCsv={showExportButton ? triggerExportCsv : undefined}
+          onExportXlsx={showExportButton ? triggerExportXlsx : undefined}
+          exporting={exporting}
+        />
+      ) : (
+        <FilterBar
+          filtersData={filtersData}
+          values={values}
+          onChange={updateFilters}
+          onReset={resetFilters}
+          hideStatus={hideStatusFilter}
+          hideIssueType={hideIssueFilter}
+          statusOptionsOverride={statusOptionsOverride}
+          onExportCsv={showExportButton ? triggerExportCsv : undefined}
+          onExportXlsx={showExportButton ? triggerExportXlsx : undefined}
+          exporting={exporting}
+        />
       )}
 
       <DataTable
@@ -111,7 +179,8 @@ export function DirectoryPage({
         hasActiveFilters={hasActiveFilters}
         emptyMessage={emptyMessage}
         showContactColumns={showContactColumns}
-        onRetry={() => void reload()}
+        variant={tableVariant ?? (useWebsiteAuditView ? "website_audit" : "default")}
+        onRetry={() => void reload(false)}
         onResetFilters={resetFilters}
         onPageChange={setPage}
         onSelectCompany={(company) => void openReport(company)}

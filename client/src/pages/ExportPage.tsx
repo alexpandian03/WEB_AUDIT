@@ -5,6 +5,7 @@ import {
   fetchCompanySummary,
   fetchFilters,
   getCsvExportUrl,
+  getXlsxExportUrl,
   type FiltersData,
 } from "../api/client";
 
@@ -44,6 +45,20 @@ export function ExportPage() {
       )
       .finally(() => setLoadingCount(false));
   }, [districtId, categoryId, status, issueType, developer, hideGenericPlatforms]);
+
+  const handleDownloadXlsx = () => {
+    setExporting(true);
+    const url = getXlsxExportUrl({
+      districtId: districtId || undefined,
+      categoryId: categoryId || undefined,
+      status: status || undefined,
+      issueType: issueType || undefined,
+      developer: developer || undefined,
+      hideGenericPlatforms: hideGenericPlatforms || undefined,
+    });
+    window.location.assign(url);
+    setTimeout(() => setExporting(false), 1200);
+  };
 
   const handleDownloadCsv = () => {
     setExporting(true);
@@ -184,11 +199,20 @@ export function ExportPage() {
           <button
             type="button"
             disabled={exporting || loadingCount || matchingCount === 0}
-            onClick={handleDownloadCsv}
+            onClick={handleDownloadXlsx}
             className="inline-flex h-[38px] items-center gap-2 rounded-control bg-accent-primary px-lg text-sm font-medium text-on-dark transition-colors hover:bg-accent-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{exporting ? "Preparing export..." : "Download CSV"}</span>
+            <span>{exporting ? "Preparing export..." : "Download Excel (.xlsx)"}</span>
+          </button>
+          <button
+            type="button"
+            disabled={exporting || loadingCount || matchingCount === 0}
+            onClick={handleDownloadCsv}
+            className="inline-flex h-[38px] items-center gap-2 rounded-control border border-border-strong bg-surface px-lg text-sm font-medium text-text-primary transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>Download CSV</span>
           </button>
         </div>
       </div>

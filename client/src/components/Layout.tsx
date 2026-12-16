@@ -4,6 +4,7 @@ import {
   Building2,
   Download,
   FileWarning,
+  FolderKanban,
   Globe,
   LayoutDashboard,
   Menu,
@@ -12,6 +13,7 @@ import {
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/categories", label: "Categories", icon: FolderKanban },
   { to: "/companies", label: "Companies", icon: Building2 },
   { to: "/no-website", label: "No Website", icon: Globe },
   { to: "/reports", label: "Audit Reports", icon: FileWarning },
@@ -51,7 +53,7 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="flex min-h-screen bg-canvas text-text-primary">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-[240px] shrink-0 bg-sidebar lg:flex lg:flex-col">
+      <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 overflow-y-auto bg-sidebar lg:flex lg:flex-col">
         <div className="border-b border-white/10 px-lg py-xl">
           <span className="block text-base font-bold tracking-tight text-on-dark">
             Website Audit
@@ -90,8 +92,8 @@ export function Layout({ children }: LayoutProps) {
       )}
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-border-default bg-surface px-lg py-md lg:hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border-default bg-surface px-lg py-md lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -103,7 +105,7 @@ export function Layout({ children }: LayoutProps) {
           <span className="text-sm font-semibold text-text-primary">Website Audit Software</span>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-xl lg:p-2xl">{children}</main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-md sm:p-lg xl:p-2xl">{children}</main>
       </div>
     </div>
   );

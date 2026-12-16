@@ -10,7 +10,7 @@
     "server/worker"
   ],
   "scripts": {
-    "dev": "concurrently -n api,client -c blue,teal \"npm run dev --workspace=server/api\" \"npm run dev --workspace=client\"",
+    "dev": "concurrently -n api,worker,client -c blue,magenta,teal \"npm run dev --workspace=server/api\" \"npm run dev --workspace=server/worker\" \"npm run dev --workspace=client\"",
     "build": "npm run build --workspace=shared && npm run build --workspace=server/api && npm run build --workspace=server/worker && npm run build --workspace=client",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -22,8 +22,8 @@
     "demo:seed": "npm run demo:seed --workspace=server/worker",
     "demo:clear": "npm run demo:clear --workspace=server/worker",
     "blocklist:sync": "npm run blocklist:sync --workspace=server/worker",
-    "discover": "npm run discover --workspace=server/worker",
-    "audit": "npm run audit --workspace=server/worker"
+    "discover": "npm run discover --workspace=server/worker --",
+    "audit": "npm run audit --workspace=server/worker --"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

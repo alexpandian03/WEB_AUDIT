@@ -33,18 +33,28 @@ const MAX_FAILED_SAMPLE = 5;
  * For ranges like "2018-2024", returns the latest year (2024).
  */
 export function extractCopyrightYear(text: string): number | null {
-  const copyrightMatch = text.match(
-    /(?:©|\(c\)|copyright)\s*(?:19\d{2}|20\d{2})(?:\s*[-–—to]+\s*(19\d{2}|20\d{2}))?/i
-  );
-  if (!copyrightMatch) {
-    return null;
+  const patterns = [
+    // e.g. "© 2025", "Copyright © 2018-2025", "(c) 2025"
+    /(?:©|\(c\)|copyright)\s*(?:19\d{2}|20\d{2})(?:\s*[-–—to]+\s*(?:19\d{2}|20\d{2}))?/i,
+    // e.g. "2025 © All rights reserved", "2018-2025 © Company"
+    /(?:19\d{2}|20\d{2})(?:\s*[-–—to]+\s*(?:19\d{2}|20\d{2}))?\s*(?:©|\(c\)|copyright)/i,
+    // e.g. "Copyright © Digitz India Technologies 2025"
+    /(?:©|\(c\)|copyright)[^\n\r]{0,60}?(?:19\d{2}|20\d{2})/i,
+    // e.g. "2025 All rights reserved"
+    /(?:19\d{2}|20\d{2})\s+all\s+rights\s+reserved/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    const years = match[0].match(/(?:19|20)\d{2}/g);
+    if (!years || years.length === 0) continue;
+    const latest = Number(years[years.length - 1]);
+    if (Number.isInteger(latest)) {
+      return latest;
+    }
   }
-  const years = copyrightMatch[0].match(/(?:19|20)\d{2}/g);
-  if (!years || years.length === 0) {
-    return null;
-  }
-  const latest = Number(years[years.length - 1]);
-  return Number.isInteger(latest) ? latest : null;
+  return null;
 }
 
 export async function checkWithBrowser(
@@ -112,8 +122,13 @@ export async function checkWithBrowser(
           ? Math.round(nav.loadEventEnd - nav.startTime)
           : null;
 
-      const footerEl = document.querySelector("footer");
-      const footerText = footerEl?.innerText || document.body?.innerText?.slice(-1500) || "";
+      const footerEl = document.querySelector(
+        "footer, [role='contentinfo'], #footer, .footer, [data-elementor-type='footer']"
+      );
+      const bottomBodyText = document.body?.innerText?.slice(-1500) || "";
+      const footerText = footerEl?.textContent?.trim()
+        ? `${(footerEl as HTMLElement).innerText || footerEl.textContent}\n${bottomBodyText}`
+        : bottomBodyText;
       const footerScope = footerEl ?? document.body;
       const footerLinks: FooterLinkInfo[] = Array.from(
         footerScope ? footerScope.querySelectorAll("a[href]") : []

@@ -1,4 +1,5 @@
 import type { IssueType } from "../constants/issueTypes.js";
+import type { CopyrightStatus } from "../constants/statuses.js";
 import {
   formatBrokenLinksExplanation,
   formatCopyrightExplanation,
@@ -45,6 +46,7 @@ export interface AuditClassificationResult {
   overallStatus: "healthy" | "has_issues" | "critical";
   mainIssue: string;
   issueTypes: IssueType[];
+  copyrightStatus: CopyrightStatus;
   explanations: {
     reachability: string;
     incompleteLoading: string;
@@ -156,10 +158,19 @@ export function classifyAuditResults(input: AuditChecksInput): AuditClassificati
 
   const mainIssue = criticalLabel ?? firstIssueLabel ?? "No issues";
 
+  const copyrightStatus: CopyrightStatus = !input.reachability.ok
+    ? "missing"
+    : input.copyright.detectedYear === null
+      ? "no_year"
+      : input.copyright.detectedYear < input.currentYear
+        ? "outdated"
+        : "current";
+
   return {
     overallStatus,
     mainIssue,
     issueTypes,
+    copyrightStatus,
     explanations: {
       reachability: formatReachabilityExplanation(input.reachability),
       incompleteLoading: formatIncompleteLoadingExplanation(input.incompleteLoading),

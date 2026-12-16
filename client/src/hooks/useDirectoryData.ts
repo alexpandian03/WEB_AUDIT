@@ -5,7 +5,12 @@ import {
   fetchCompanyReport,
   fetchCompanySummary,
   fetchFilters,
+  fetchWorkerStatus,
   getCsvExportUrl,
+  getXlsxExportUrl,
+  triggerSearchAudit,
+  triggerStartAudits,
+  triggerStopAudits,
   type CompanyItem,
   type CompanyReportData,
   type CompanySummary,
@@ -14,7 +19,13 @@ import {
 } from "../api/client";
 import type { FilterValues } from "../components/FilterBar";
 
-export function useDirectoryData(fixedStatus?: string) {
+export interface UseDirectoryOptions {
+  hasWebsiteOnly?: boolean;
+  defaultSortBy?: string;
+  defaultSortOrder?: "asc" | "desc";
+}
+
+export function useDirectoryData(fixedStatus?: string, options?: UseDirectoryOptions) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersData, setFiltersData] = useState<FiltersData | null>(null);
   const [summary, setSummary] = useState<CompanySummary | null>(null);
@@ -23,6 +34,11 @@ export function useDirectoryData(fixedStatus?: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [workerRunning, setWorkerRunning] = useState(false);
+  const [workerError, setWorkerError] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerLoading, setDrawerLoading] = useState(false);
@@ -36,6 +52,13 @@ export function useDirectoryData(fixedStatus?: string) {
     issueType: searchParams.get("issueType") ?? "",
     developer: searchParams.get("developer") ?? "",
     hideGenericPlatforms: searchParams.get("hideGenericPlatforms") === "true",
+    copyrightStatus: searchParams.get("copyrightStatus") ?? "",
+    brokenLinksFilter: searchParams.get("brokenLinksFilter") ?? "",
+    sortBy: searchParams.get("sortBy") ?? options?.defaultSortBy ?? "name",
+    sortOrder:
+      (searchParams.get("sortOrder") as "asc" | "desc" | null) ??
+      options?.defaultSortOrder ??
+      "asc",
     q: searchParams.get("q") ?? "",
   };
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
@@ -49,10 +72,18 @@ export function useDirectoryData(fixedStatus?: string) {
       if (next.issueType) sp.set("issueType", next.issueType);
       if (next.developer) sp.set("developer", next.developer);
       if (next.hideGenericPlatforms) sp.set("hideGenericPlatforms", "true");
+      if (next.copyrightStatus) sp.set("copyrightStatus", next.copyrightStatus);
+      if (next.brokenLinksFilter) sp.set("brokenLinksFilter", next.brokenLinksFilter);
+      if (next.sortBy && next.sortBy !== (options?.defaultSortBy ?? "name")) {
+        sp.set("sortBy", next.sortBy);
+      }
+      if (next.sortOrder && next.sortOrder !== (options?.defaultSortOrder ?? "asc")) {
+        sp.set("sortOrder", next.sortOrder);
+      }
       if (next.q) sp.set("q", next.q);
       setSearchParams(sp);
     },
-    [fixedStatus, setSearchParams]
+    [fixedStatus, options?.defaultSortBy, options?.defaultSortOrder, setSearchParams]
   );
 
   const resetFilters = useCallback(() => {
@@ -82,50 +113,87 @@ export function useDirectoryData(fixedStatus?: string) {
     return () => controller.abort();
   }, []);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const queryParams = {
-      districtId: values.districtId || undefined,
-      categoryId: values.categoryId || undefined,
-      status: values.status || undefined,
-      issueType: values.issueType || undefined,
-      developer: values.developer || undefined,
-      hideGenericPlatforms: values.hideGenericPlatforms || undefined,
-      q: values.q || undefined,
-      page,
-      limit: 25,
-    };
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+      }
+      setError(null);
+      const queryParams = {
+        districtId: values.districtId || undefined,
+        categoryId: values.categoryId || undefined,
+        status: values.status || undefined,
+        issueType: values.issueType || undefined,
+        developer: values.developer || undefined,
+        hideGenericPlatforms: values.hideGenericPlatforms || undefined,
+        hasWebsite: options?.hasWebsiteOnly ? true : undefined,
+        copyrightStatus: values.copyrightStatus || undefined,
+        brokenLinksFilter: values.brokenLinksFilter || undefined,
+        q: values.q || undefined,
+        page,
+        limit: 25,
+        sortBy: values.sortBy || undefined,
+        sortOrder: values.sortOrder || undefined,
+      };
 
-    try {
-      const [summaryRes, companiesRes] = await Promise.all([
-        fetchCompanySummary(queryParams),
-        fetchCompanies(queryParams),
-      ]);
-      setSummary(summaryRes);
-      setItems(companiesRes.data);
-      setMeta(companiesRes.meta);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Could not load companies. Please try again.";
-      setError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    values.districtId,
-    values.categoryId,
-    values.status,
-    values.issueType,
-    values.developer,
-    values.hideGenericPlatforms,
-    values.q,
-    page,
-  ]);
+      try {
+        const [summaryRes, companiesRes, workerStatusRes] = await Promise.all([
+          fetchCompanySummary({
+            ...queryParams,
+            status: undefined,
+            copyrightStatus: undefined,
+            brokenLinksFilter: undefined,
+            hasWebsite: undefined,
+          }),
+          fetchCompanies(queryParams),
+          fetchWorkerStatus().catch(() => null),
+        ]);
+        setSummary(summaryRes);
+        setItems(companiesRes.data);
+        setMeta(companiesRes.meta);
+        if (workerStatusRes) {
+          setWorkerRunning(workerStatusRes.isRunning);
+        }
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Could not load companies. Please try again.";
+        setError(message);
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [
+      values.districtId,
+      values.categoryId,
+      values.status,
+      values.issueType,
+      values.developer,
+      values.hideGenericPlatforms,
+      values.copyrightStatus,
+      values.brokenLinksFilter,
+      values.sortBy,
+      values.sortOrder,
+      values.q,
+      options?.hasWebsiteOnly,
+      page,
+    ]
+  );
 
   useEffect(() => {
-    void loadData();
+    void loadData(false);
   }, [loadData]);
+
+  const pendingOrCheckingCount = summary?.websiteStats?.pendingOrChecking ?? 0;
+
+  useEffect(() => {
+    if (!workerRunning || pendingOrCheckingCount <= 0) return;
+    const timer = setInterval(() => {
+      void loadData(true);
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [workerRunning, pendingOrCheckingCount, loadData]);
 
   const openReport = useCallback(async (company: CompanyItem) => {
     setDrawerOpen(true);
@@ -146,15 +214,85 @@ export function useDirectoryData(fixedStatus?: string) {
     setDrawerOpen(false);
   }, []);
 
-  const triggerExportCsv = useCallback(() => {
+  const runSearchAudit = useCallback(
+    async (query: string) => {
+      setSearching(true);
+      setWorkerError(null);
+      try {
+        const res = await triggerSearchAudit(query, 2);
+        const refreshedFilters = await fetchFilters().catch(() => null);
+        if (refreshedFilters) {
+          setFiltersData(refreshedFilters);
+        }
+        const sp = new URLSearchParams();
+        if (res.districtId) sp.set("districtId", res.districtId);
+        if (res.categoryId) sp.set("categoryId", res.categoryId);
+        setSearchParams(sp);
+        await loadData(false);
+      } catch (err) {
+        setWorkerError(
+          err instanceof Error
+            ? err.message
+            : "Could not start website discovery. Make sure the worker server is running."
+        );
+      } finally {
+        setSearching(false);
+      }
+    },
+    [loadData, setSearchParams]
+  );
+
+  const runStartAudits = useCallback(async () => {
+    setStarting(true);
+    setWorkerError(null);
+    try {
+      const res = await triggerStartAudits({
+        districtId: values.districtId || undefined,
+        categoryId: values.categoryId || undefined,
+      });
+      setWorkerRunning(res.started);
+      await loadData(false);
+    } catch (err) {
+      setWorkerError(
+        err instanceof Error
+          ? err.message
+          : "Could not start audits. Make sure the worker server is running."
+      );
+    } finally {
+      setStarting(false);
+    }
+  }, [loadData, values.categoryId, values.districtId]);
+
+  const runStopAudits = useCallback(async () => {
+    setStopping(true);
+    setWorkerError(null);
+    try {
+      await triggerStopAudits();
+      setWorkerRunning(false);
+      await loadData(false);
+    } catch (err) {
+      setWorkerError(
+        err instanceof Error
+          ? err.message
+          : "Could not stop audits. Make sure the worker server is running."
+      );
+    } finally {
+      setStopping(false);
+    }
+  }, [loadData]);
+
+  const triggerExportXlsx = useCallback(() => {
     setExporting(true);
-    const url = getCsvExportUrl({
+    const url = getXlsxExportUrl({
       districtId: values.districtId || undefined,
       categoryId: values.categoryId || undefined,
       status: values.status || undefined,
       issueType: values.issueType || undefined,
       developer: values.developer || undefined,
       hideGenericPlatforms: values.hideGenericPlatforms || undefined,
+      hasWebsite: options?.hasWebsiteOnly ? true : undefined,
+      copyrightStatus: values.copyrightStatus || undefined,
+      brokenLinksFilter: values.brokenLinksFilter || undefined,
       q: values.q || undefined,
     });
     window.location.assign(url);
@@ -166,7 +304,39 @@ export function useDirectoryData(fixedStatus?: string) {
     values.issueType,
     values.developer,
     values.hideGenericPlatforms,
+    values.copyrightStatus,
+    values.brokenLinksFilter,
     values.q,
+    options?.hasWebsiteOnly,
+  ]);
+
+  const triggerExportCsv = useCallback(() => {
+    setExporting(true);
+    const url = getCsvExportUrl({
+      districtId: values.districtId || undefined,
+      categoryId: values.categoryId || undefined,
+      status: values.status || undefined,
+      issueType: values.issueType || undefined,
+      developer: values.developer || undefined,
+      hideGenericPlatforms: values.hideGenericPlatforms || undefined,
+      hasWebsite: options?.hasWebsiteOnly ? true : undefined,
+      copyrightStatus: values.copyrightStatus || undefined,
+      brokenLinksFilter: values.brokenLinksFilter || undefined,
+      q: values.q || undefined,
+    });
+    window.location.assign(url);
+    setTimeout(() => setExporting(false), 1200);
+  }, [
+    values.districtId,
+    values.categoryId,
+    values.status,
+    values.issueType,
+    values.developer,
+    values.hideGenericPlatforms,
+    values.copyrightStatus,
+    values.brokenLinksFilter,
+    values.q,
+    options?.hasWebsiteOnly,
   ]);
 
   const hasActiveFilters =
@@ -176,6 +346,8 @@ export function useDirectoryData(fixedStatus?: string) {
     Boolean(values.issueType) ||
     Boolean(values.developer) ||
     Boolean(values.hideGenericPlatforms) ||
+    Boolean(values.copyrightStatus) ||
+    Boolean(values.brokenLinksFilter) ||
     Boolean(values.q);
 
   return {
@@ -188,6 +360,11 @@ export function useDirectoryData(fixedStatus?: string) {
     values,
     hasActiveFilters,
     exporting,
+    searching,
+    starting,
+    stopping,
+    workerRunning,
+    workerError,
     drawerOpen,
     drawerLoading,
     drawerError,
@@ -199,5 +376,9 @@ export function useDirectoryData(fixedStatus?: string) {
     openReport,
     closeReport,
     triggerExportCsv,
+    triggerExportXlsx,
+    runSearchAudit,
+    runStartAudits,
+    runStopAudits,
   };
 }

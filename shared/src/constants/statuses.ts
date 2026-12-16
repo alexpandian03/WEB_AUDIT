@@ -33,3 +33,9 @@ export const FILTERABLE_STATUSES: readonly DisplayStatus[] = [
   "critical",
   "audit_failed",
 ];
+
+export const COPYRIGHT_STATUSES = ["current", "outdated", "no_year", "missing"] as const;
+export type CopyrightStatus = (typeof COPYRIGHT_STATUSES)[number];
+
+export const BROKEN_LINKS_FILTERS = ["has_broken", "none_found", "has_ssl_issues"] as const;
+export type BrokenLinksFilter = (typeof BROKEN_LINKS_FILTERS)[number];

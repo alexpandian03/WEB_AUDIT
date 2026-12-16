@@ -13,9 +13,64 @@ companiesRouter.get("/companies/summary", validateCompanyQueryMiddleware, async 
     const query = res.locals.companyQuery!;
     const filter = buildMongoCompanyFilter(query);
 
-    const grouped = await CompanyModel.aggregate<{ _id: CompanyStatus; count: number }>([
-      { $match: filter },
-      { $group: { _id: "$status", count: { $sum: 1 } } },
+    const [
+      grouped,
+      websiteSummaryAgg,
+    ] = await Promise.all([
+      CompanyModel.aggregate<{ _id: CompanyStatus; count: number }>([
+        { $match: filter },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      CompanyModel.aggregate<{
+        _id: null;
+        totalWebsites: number;
+        brokenLinks: number;
+        noneFound: number;
+        sslIssues: number;
+        copyrightCurrent: number;
+        copyrightOutdated: number;
+        copyrightNoYear: number;
+        copyrightMissing: number;
+        copyrightUnknown: number;
+        pendingOrChecking: number;
+        auditedWebsites: number;
+      }>([
+        { $match: { ...filter, hasWebsite: true } },
+        {
+          $group: {
+            _id: null,
+            totalWebsites: { $sum: 1 },
+            brokenLinks: { $sum: { $cond: [{ $gt: ["$brokenLinksCount", 0] }, 1, 0] } },
+            noneFound: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ["$brokenLinksCount", 0] },
+                      { $eq: ["$linkSslIssuesCount", 0] },
+                      { $in: ["$status", ["healthy", "has_issues", "critical"]] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            sslIssues: { $sum: { $cond: [{ $gt: ["$linkSslIssuesCount", 0] }, 1, 0] } },
+            copyrightCurrent: { $sum: { $cond: [{ $eq: ["$copyrightStatus", "current"] }, 1, 0] } },
+            copyrightOutdated: { $sum: { $cond: [{ $eq: ["$copyrightStatus", "outdated"] }, 1, 0] } },
+            copyrightNoYear: { $sum: { $cond: [{ $eq: ["$copyrightStatus", "no_year"] }, 1, 0] } },
+            copyrightMissing: { $sum: { $cond: [{ $eq: ["$copyrightStatus", "missing"] }, 1, 0] } },
+            copyrightUnknown: { $sum: { $cond: [{ $eq: ["$copyrightStatus", null] }, 1, 0] } },
+            pendingOrChecking: { $sum: { $cond: [{ $eq: ["$status", "pending_audit"] }, 1, 0] } },
+            auditedWebsites: {
+              $sum: {
+                $cond: [{ $in: ["$status", ["healthy", "has_issues", "critical", "audit_failed"]] }, 1, 0],
+              },
+            },
+          },
+        },
+      ]),
     ]);
 
     let companiesFound = 0;
@@ -30,6 +85,8 @@ companiesRouter.get("/companies/summary", validateCompanyQueryMiddleware, async 
       if (row._id === "critical") critical = row.count;
     }
 
+    const ws = websiteSummaryAgg[0];
+
     res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate");
     res.status(200).json({
       data: {
@@ -37,6 +94,19 @@ companiesRouter.get("/companies/summary", validateCompanyQueryMiddleware, async 
         noWebsite,
         hasIssues,
         critical,
+        websiteStats: {
+          totalWebsites: ws?.totalWebsites ?? 0,
+          brokenLinks: ws?.brokenLinks ?? 0,
+          noneFound: ws?.noneFound ?? 0,
+          sslIssues: ws?.sslIssues ?? 0,
+          copyrightCurrent: ws?.copyrightCurrent ?? 0,
+          copyrightOutdated: ws?.copyrightOutdated ?? 0,
+          copyrightNoYear: ws?.copyrightNoYear ?? 0,
+          copyrightMissing: ws?.copyrightMissing ?? 0,
+          copyrightUnknown: ws?.copyrightUnknown ?? 0,
+          pendingOrChecking: ws?.pendingOrChecking ?? 0,
+          auditedWebsites: ws?.auditedWebsites ?? 0,
+        },
       },
       meta: { cachedSeconds: 60 },
     });
@@ -87,6 +157,11 @@ companiesRouter.get("/companies", validateCompanyQueryMiddleware, async (_req, r
         platform: c.platform ?? null,
         isGenericPlatform: Boolean(c.isGenericPlatform),
         issueTypes: c.issueTypes ?? [],
+        copyrightYear: c.copyrightYear ?? null,
+        copyrightStatus: c.copyrightStatus ?? null,
+        brokenLinksCount: c.brokenLinksCount ?? 0,
+        checkedLinksCount: c.checkedLinksCount ?? 0,
+        linkSslIssuesCount: c.linkSslIssuesCount ?? 0,
         lastAuditedAt: c.lastAuditedAt ? new Date(c.lastAuditedAt).toISOString() : null,
       };
     });

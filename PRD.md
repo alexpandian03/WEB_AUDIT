@@ -60,12 +60,11 @@ Website Audit Software automates company discovery and technical website auditin
 
 ## 3. Features & Functional Requirements
 
-### 3.1 Internal Read-Only Access
-- **FR-01:** The internal site is strictly read-only. Internal viewers can browse, filter, search, view reports, and export data, with no ability to write data or start discovery/audit jobs.
+### 3.1 Access & Live Worker Trigger
+- **FR-01:** `server/api/` on Vercel remains strictly read-only (`GET` only) for browsing, filtering, searching, viewing reports, and exporting data. Live search-triggered discovery (`"Audit websites"` search bar) and `"Force Refresh"` re-auditing call the separate `server/worker/` HTTP trigger service (`POST /api/worker/search-audit`, `POST /api/worker/refresh`) running on the company server / local dev machine.
 
-### 3.2 Company Discovery (Google Places API via Server Script)
-- **FR-02:** Team operator triggers discovery on the server via CLI script, for example:
-  `npm run discover -- --district "Tiruchirappalli" --category "Dental clinics"`
+### 3.2 Company Discovery (Google Places API via Server Script or Live Search)
+- **FR-02:** Team operator can trigger discovery via CLI (`npm run discover -- --district "Tiruchirappalli" --category "Dental clinics"`) or from the Dashboard hero search bar (e.g., `"IT companies in trichy"` → `"Audit websites"`), which invokes the worker HTTP service.
 - **FR-03:** System calls **Google Places API (New) — Text Search (Enterprise)** requesting `id`, `displayName`, `nationalPhoneNumber` / `internationalPhoneNumber`, `formattedAddress`, and `websiteUri`.
 - **FR-04:** Because a single Places query returns up to 20 results per page (and ~60 total per query), the system must iterate through configured sub-areas/localities within the district until **100+ unique companies** are collected per category (or all sub-areas are exhausted).
 - **FR-05:** Deduplicate companies using Google `placeId`.
